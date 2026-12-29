@@ -68,7 +68,7 @@ class IntegratedTinySearchTests(unittest.TestCase):
         self.assertGreater(result.stats.nodes, 0)
         self.assertGreater(result.stats.maxflow_calls, 0)
         self.assertGreater(result.stats.lp_calls, 0)
-        print("tiny-search benchmark:", result.stats, "naive candidates:", 648)
+        print("tiny-search benchmark:", result.stats, "solutions:", len(result.solutions), "naive candidates:", 648)
         self.assertLess(result.stats.nodes, 648)
         self.assertLess(result.stats.exact_checks, 648)
         self.assertEqual(
