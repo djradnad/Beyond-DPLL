@@ -49,6 +49,18 @@ class ImplicationProof:
 
 
 @dataclass(frozen=True)
+class MinimumDimensionProof:
+    """A necessary lower bound on one dimension of a configuration."""
+
+    configuration: str
+    dimension: str
+    minimum: int
+    rule_id: str
+    explanation: str
+    evidence: str = ""
+
+
+@dataclass(frozen=True)
 class ImpossibilityCertificate:
     """A direct impossibility proof or a derivation from another certificate."""
 
@@ -110,6 +122,49 @@ class ConfigurationPruner:
         updated = self._propagate(self._impossible, proposed, self._witnesses)
         self._implications = proposed
         self._impossible = updated
+
+    def apply_minimum_dimension_bound(
+        self, proof: MinimumDimensionProof
+    ) -> tuple[SizePoint, ...]:
+        """Reject every registered size below a supplied necessary dimension bound.
+
+        The caller supplies the mathematical proof that every realization of
+        this configuration needs the stated minimum. This method applies that
+        proof only to this configuration and commits all deductions atomically.
+        """
+        if proof.configuration not in self._candidates:
+            raise ValueError("configuration must be registered first")
+        if not proof.dimension or not proof.rule_id.strip() or not proof.explanation.strip():
+            raise ValueError("dimension bound needs a dimension, rule id, and explanation")
+        if not isinstance(proof.minimum, int) or isinstance(proof.minimum, bool) or proof.minimum <= 0:
+            raise ValueError("minimum dimension must be a positive integer")
+
+        sizes = self._candidates[proof.configuration]
+        if any(proof.dimension not in dict(size.dimensions) for size in sizes):
+            raise ValueError(f"dimension {proof.dimension!r} is missing from a candidate size")
+        excluded = tuple(sorted(
+            size for size in sizes
+            if dict(size.dimensions)[proof.dimension] < proof.minimum
+        ))
+        initial = dict(self._impossible)
+        for size in excluded:
+            key = (proof.configuration, size)
+            if key in self._witnesses:
+                raise ValueError("dimension bound contradicts a registered realization witness")
+            if key not in initial:
+                initial[key] = ImpossibilityCertificate(
+                    configuration=proof.configuration,
+                    size=size,
+                    rule_id=proof.rule_id,
+                    explanation=(
+                        f"{proof.dimension}={dict(size.dimensions)[proof.dimension]} "
+                        f"is below the proven minimum {proof.minimum}: {proof.explanation}"
+                    ),
+                    evidence=proof.evidence,
+                )
+        updated = self._propagate(initial, self._implications, self._witnesses)
+        self._impossible = updated
+        return excluded
 
     def mark_impossible(self, certificate: ImpossibilityCertificate) -> None:
         key = (certificate.configuration, certificate.size)

@@ -33,6 +33,12 @@ A direct impossibility certificate names a rule, explanation, and evidence
 reference. Derived certificates retain both the implication and the
 certificate they depend on, making the deduction chain inspectable.
 
+A `MinimumDimensionProof` supplies a necessary lower bound for one dimension
+of one configuration. The ledger applies it to that configuration's declared
+candidate sizes and rejects each size below the bound. The update is atomic:
+a conflict with any registered witness leaves the ledger unchanged. This is
+currently a per-dimension bound, not a coupled width/height Pareto envelope.
+
 ## Witness consistency
 
 A concrete realization witness and an impossibility certificate for the same
@@ -44,7 +50,7 @@ check on supplied claims, not a verifier of the mathematical proof itself.
 ## What is not implemented yet
 
 - No automatic implication discovery from similar-looking configurations.
-- No automatic geometric or arithmetic lower-bound derivation.
+- No automatic geometric or arithmetic lower-bound derivation; callers must supply and justify each bound.
 - No assumption that a configuration feasible at one size is feasible at a
   larger size.
 - No claim that two configurations are interchangeable for layout counting,

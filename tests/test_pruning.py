@@ -4,6 +4,7 @@ from beyonddpll.pruning import (
     ConfigurationPruner,
     ImpossibilityCertificate,
     ImplicationProof,
+    MinimumDimensionProof,
     SizePoint,
 )
 
@@ -119,6 +120,60 @@ class ConfigurationPrunerTests(unittest.TestCase):
             "remaining": 4,
             "implications": 0,
         })
+
+    def test_minimum_dimension_bound_prunes_only_sizes_below_bound(self):
+        proof = MinimumDimensionProof(
+            configuration="A",
+            dimension="height",
+            minimum=3,
+            rule_id="height-at-least-three",
+            explanation="the required port arrangement occupies three rows",
+            evidence="small-fixture-proof-002",
+        )
+        excluded = self.pruner.apply_minimum_dimension_bound(proof)
+        self.assertEqual(excluded, (SMALL, LARGE))  # both are height 2
+        self.assertEqual(self.pruner.remaining_sizes("A"), frozenset())
+        self.assertEqual(self.pruner.remaining_sizes("B"), frozenset((SMALL, LARGE)))
+
+    def test_minimum_dimension_bound_keeps_boundary_size(self):
+        height_three = SizePoint.from_mapping({"width": 4, "height": 3})
+        self.pruner.add_configuration("D", (SMALL, height_three))
+        proof = MinimumDimensionProof(
+            configuration="D", dimension="height", minimum=3,
+            rule_id="height-lower-bound", explanation="fixture lower bound",
+        )
+        self.assertEqual(self.pruner.apply_minimum_dimension_bound(proof), (SMALL,))
+        self.assertEqual(self.pruner.remaining_sizes("D"), frozenset((height_three,)))
+
+    def test_minimum_dimension_bound_propagates_implications(self):
+        self.pruner.add_implication(implies("A", "B", SMALL))
+        proof = MinimumDimensionProof(
+            configuration="B", dimension="height", minimum=3,
+            rule_id="height-lower-bound", explanation="fixture lower bound",
+        )
+        self.pruner.apply_minimum_dimension_bound(proof)
+        self.assertIsNotNone(self.pruner.impossibility_certificate("A", SMALL))
+
+    def test_minimum_dimension_bound_is_atomic_on_witness_conflict(self):
+        self.pruner.register_witness("A", SMALL, "layout-22")
+        proof = MinimumDimensionProof(
+            configuration="A", dimension="height", minimum=3,
+            rule_id="height-lower-bound", explanation="fixture lower bound",
+        )
+        with self.assertRaises(ValueError):
+            self.pruner.apply_minimum_dimension_bound(proof)
+        self.assertIsNone(self.pruner.impossibility_certificate("A", SMALL))
+        self.assertIsNone(self.pruner.impossibility_certificate("A", LARGE))
+
+    def test_minimum_dimension_bound_requires_dimension_on_all_sizes(self):
+        incomplete = SizePoint.from_mapping({"width": 4})
+        self.pruner.add_configuration("D", (SMALL, incomplete))
+        proof = MinimumDimensionProof(
+            configuration="D", dimension="height", minimum=3,
+            rule_id="height-lower-bound", explanation="fixture lower bound",
+        )
+        with self.assertRaises(ValueError):
+            self.pruner.apply_minimum_dimension_bound(proof)
 
     def test_size_point_rejects_invalid_dimensions(self):
         with self.assertRaises(ValueError):
