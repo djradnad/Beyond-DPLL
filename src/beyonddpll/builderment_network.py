@@ -69,12 +69,16 @@ def fixed_layout_flow_relation(
     for p, vector in sources.items():
         if p not in tiles or len(vector) != ncom:
             raise ValueError("every source must name a tile and ncom flow values")
+        if any(isinstance(value, (bool, float)) for value in vector):
+            raise TypeError("source flows must be exact integers or rational values")
 
     links = list(design.links())
     active_sinks = [
         (p, d) for p, d in sinks
         if p in tiles and d in push_dirs(tiles[p])
     ]
+    if len(set(active_sinks)) != len(active_sinks):
+        raise ValueError("sink ports must be unique")
     outgoing: dict[tuple[int, int], list[tuple[str, tuple[int, int] | int]]] = {
         p: [] for p in tiles
     }
