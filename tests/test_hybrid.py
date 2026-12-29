@@ -69,11 +69,11 @@ class HybridRelationTests(unittest.TestCase):
         self.assertTrue(relation.accepts({"x": 0}))
 
     def test_noncontainment_is_not_pruned(self):
-        broad = PolyhedralRelation(("x",), [({"x": 1}, 0)])
-        wider = PolyhedralRelation(("x",), [({"x": 1}, 1)])
-        relation = HybridRelation(("x",), (broad, wider))
+        left = PolyhedralRelation(("x",), [({"x": 1}, 0)])
+        right = PolyhedralRelation(("x",), [({"x": -1}, -1)])
+        relation = HybridRelation(("x",), (left, right))
         self.assertEqual(len(relation.branches), 2)
-        self.assertTrue(relation.accepts({"x": 0}))
+        self.assertTrue(relation.accepts({"x": -1}))
         self.assertTrue(relation.accepts({"x": 1}))
 
     def test_budget_exhaustion_declines_to_prune(self):
