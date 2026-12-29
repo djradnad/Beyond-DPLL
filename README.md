@@ -65,6 +65,7 @@ This is a hypothesis to test, not an established result.
 - `docs/CONTRACTION_ORDERING.md` — min-fill planning and variable-elimination experiments.
 - `docs/BUILDERMENT_REFERENCE.md` — pinned, read-only Builderment semantics snapshot and provenance.
 - `docs/BUILDERMENT_FLOW_COMPOSITION.md` — exact fixed-layout flow factor composition and reference comparisons.
+- `docs/BUILDERMENT_PROFILE_FINDINGS.md` — quantified historical work counters and code-level bottleneck hypotheses.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
@@ -84,7 +85,7 @@ This is a hypothesis to test, not an established result.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. This is still not a full Builderment solver: grid compatibility, tunnel-pair choice, global non-idle-piece enforcement, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. Historical race counters also quantify repeated LP and interval-bound work. This is still not a full Builderment solver: grid compatibility, tunnel-pair choice, global non-idle-piece enforcement, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
 
 ## Naming
 
