@@ -27,6 +27,15 @@ class InterfaceRelationTests(unittest.TestCase):
         right = InterfaceRelation(("x", "y"), [(0, 1)])
         self.assertEqual(left.compose(right).rows, frozenset())
 
+    def test_shared_port_values_are_type_sensitive(self):
+        left = InterfaceRelation(("seam",), [(True,)])
+        right = InterfaceRelation(("seam", "out"), [(1, "wrong-type")])
+        self.assertEqual(left.compose(right).rows, frozenset())
+
+    def test_ambiguous_equal_types_in_one_column_are_rejected(self):
+        with self.assertRaises(ValueError):
+            InterfaceRelation(("seam",), [(True,), (1,)])
+
     def test_superset_dominance(self):
         broad = InterfaceRelation(("port",), [(0,), (1,)])
         narrow = InterfaceRelation(("port",), [(1,)])
