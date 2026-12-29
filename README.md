@@ -18,6 +18,12 @@ Builderment is the design driver, not merely a benchmark to add after a generic 
 
 The existing `djradnad/buildermentSim` repository is a read-only research reference. This repository is the independent implementation workspace.
 
+## Foundational research direction: Arithmetic Tensor Geometry
+
+The primary research direction is a geometry-indexed mixed tensor/factor architecture: discrete indices describe physical and topological choices, while tensor entries carry exact rational relations over flows and other symbolic quantities. Composition joins shared geometric/port variables and arithmetic constraints; elimination removes internal discrete choices and rational variables while preserving exact unions of alternatives. Contraction order, boundary width, long-range routing, and polyhedral growth become central algorithmic concerns. This is a hypothesis under formalization, not a claim of an already completed tensor solver. See docs/ARITHMETIC_TENSOR_GEOMETRY.md.
+
+Builderment semantics are authoritative. Splitter behavior and other piece rules must come from the Builderment model/reference implementation; other factory games are not substitutes.
+
 ## Initial research thesis
 
 A promising direction is to search over **sets of possible boundary behaviors** of partial regions, rather than treating every partial layout as an unrelated assignment.
@@ -53,6 +59,7 @@ This is a hypothesis to test, not an established result.
 - `docs/RESEARCH_CHARTER.md` — scope, questions, and methodology.
 - `docs/BUILDERMENT_MODEL.md` — domain semantics and modeling boundaries.
 - `docs/INITIAL_HYPOTHESES.md` — falsifiable architectural hypotheses.
+- `docs/ARITHMETIC_TENSOR_GEOMETRY.md` — candidate mathematical foundation and validation plan.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
@@ -63,7 +70,7 @@ This is a hypothesis to test, not an established result.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra.** The repository now contains finite behavioral relations, exact rational affine equations, and exact rational polyhedral inequalities with Fourier-Motzkin projection. A belt/equal-splitter fixture composes conservation, non-negativity, and capacity constraints, then eliminates the internal seam flow. These are mathematical building blocks, not yet a Builderment solver; discrete routing and geometry remain unimplemented. Polyhedral projection is exact but can grow exponentially. The first feature branch was merged through PR #1.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations, and exact rational polyhedral inequalities with Fourier-Motzkin projection. A belt/equal-splitter fixture composes conservation, non-negativity, and capacity constraints, then eliminates the internal seam flow. These are mathematical building blocks, not yet a Builderment solver; discrete routing and geometry remain unimplemented. Polyhedral projection is exact but can grow exponentially. The first feature branch was merged through PR #1.
 
 ## Naming
 
