@@ -15,6 +15,18 @@ class PieceChoiceSupportTests(unittest.TestCase):
         self.assertTrue(result.feasible)
         self.assertEqual(topology.domains[(1, 0)], frozenset({"B3", None}))
         self.assertIn(((1, 0), "B1"), result.removed_choices)
+        self.assertGreater(result.checked_choices, 0)
+        self.assertGreater(result.temporary_restrictions, 0)
+        full_rebuild_cost = (
+            4 * 3 + topology.underground_candidate_count
+        ) * result.checked_choices
+        self.assertLess(result.edge_recomputations, full_rebuild_cost)
+        fresh = topology.fork()
+        self.assertEqual(topology.possible_links(), fresh.possible_links())
+        self.assertEqual(
+            topology.possible_underground_links(),
+            fresh.possible_underground_links(),
+        )
 
     def test_source_piece_orientation_is_filtered(self):
         topology = IncrementalTopology(2, 1, {

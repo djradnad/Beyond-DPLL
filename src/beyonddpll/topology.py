@@ -67,6 +67,7 @@ class IncrementalTopology:
         }
         self.recomputations = 0
         self.underground_recomputations = 0
+        self._trail: list[tuple[tuple[int, int], frozenset[str | None]]] = []
         for p in sorted(cells):
             for direction in range(4):
                 self._recompute(p, direction)
@@ -94,6 +95,43 @@ class IncrementalTopology:
     def fork(self) -> "IncrementalTopology":
         """Rebuild an independent cache from the current domains."""
         return IncrementalTopology(self.width, self.height, self.domains)
+
+    def mark(self) -> int:
+        """Return a reversible-state checkpoint."""
+        return len(self._trail)
+
+    def restore(self, mark: int):
+        """Restore all domain changes made after mark and repair incident caches."""
+        if isinstance(mark, bool) or not isinstance(mark, int) or not 0 <= mark <= len(self._trail):
+            raise ValueError("invalid topology trail mark")
+        changed_cells = set()
+        while len(self._trail) > mark:
+            cell, old_domain = self._trail.pop()
+            self.domains[cell] = old_domain
+            changed_cells.add(cell)
+        affected_surface = set()
+        affected_underground = set()
+        for cell in changed_cells:
+            affected_surface.update((cell, d) for d in range(4))
+            for direction in range(4):
+                q = self._neighbor(cell, direction)
+                if q is not None:
+                    affected_surface.add((q, (direction + 2) % 4))
+            affected_underground.update(self._ug_impact[cell])
+        changes = []
+        for p, direction in sorted(affected_surface):
+            change = self._recompute(p, direction)
+            if change is not None:
+                changes.append(change)
+        for key in sorted(affected_underground):
+            change = self._recompute_underground(key)
+            if change is not None:
+                changes.append(change)
+        return tuple(changes)
+
+    def commit(self):
+        """Discard undo history while keeping the current domains and caches."""
+        self._trail.clear()
 
     def _neighbor(self, p: tuple[int, int], direction: int):
         q = step(p, direction)
@@ -172,6 +210,7 @@ class IncrementalTopology:
             raise ValueError("domains may only shrink")
         if new_domain == old_domain:
             return ()
+        self._trail.append((cell, old_domain))
         self.domains[cell] = new_domain
 
         affected = {(cell, d) for d in range(4)}

@@ -71,6 +71,7 @@ This is a hypothesis to test, not an established result.
 - `docs/MULTICOMMODITY_RELAXATION.md` — exact commodity-preserving LP relaxation.
 - `docs/REACHABILITY_PROPAGATION.md` — cell-level source-to-sink pruning.
 - `docs/PIECE_CHOICE_SUPPORT.md` — per-piece forced-choice reachability filtering.
+- `docs/REVERSIBLE_TOPOLOGY_TRAIL.md` — reversible domain checkpoints and incremental edge restoration.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
@@ -96,11 +97,12 @@ This is a hypothesis to test, not an established result.
 - `tests/test_maxflow.py` — capacity, tunnel, rational-flow, and safe-relaxation tests.
 - `tests/test_relaxation.py` — multi-commodity conservation, shared capacity, and crossed-demand tests.
 - `tests/test_reachability.py` — dead-cell, cycle, and tunnel-supported reachability tests.
-- `tests/test_piece_support.py` — per-value support filtering and tunnel-choice tests.
+- `tests/test_piece_support.py` — per-value support filtering, reversible trial counts, and tunnel-choice tests.
+- `tests/test_topology_trail.py` — nested mark/restore and cache differential tests.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. Historical race counters also quantify repeated LP and interval-bound work. An incremental surface-and-underground topology cache now maintains possible and forced links under domain shrinkage, including first-exit tunnel semantics. An exact aggregate max-flow relaxation consumes that cache and safely rejects states whose optimistic capacity is insufficient. A stronger exact multi-commodity LP relaxation preserves commodity identity and can prove contradictions that aggregate max-flow misses. Source-to-sink reachability forces cells outside every possible route to empty, and a slower forced-choice filter removes unsupported piece orientations. The latter currently rebuilds topology per candidate and is a correctness prototype for a reversible implementation. This is still not a full Builderment solver: external port/machine connectors, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. Historical race counters also quantify repeated LP and interval-bound work. An incremental surface-and-underground topology cache now maintains possible and forced links under domain shrinkage, including first-exit tunnel semantics. An exact aggregate max-flow relaxation consumes that cache and safely rejects states whose optimistic capacity is insufficient. A stronger exact multi-commodity LP relaxation preserves commodity identity and can prove contradictions that aggregate max-flow misses. Source-to-sink reachability forces cells outside every possible route to empty, and a slower forced-choice filter removes unsupported piece orientations. The latter now uses reversible topology checkpoints, so trial assignments update and restore only incident surface/tunnel edges. This is still not a full Builderment solver: external port/machine connectors, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
 
 ## Naming
 
