@@ -58,7 +58,7 @@ class ContractionTests(unittest.TestCase):
                 ({"b": 0, "c": 1}, UNIVERSAL),
             ],
         )
-        plan = min_fill_order([left, extra_d, right])
+        plan = min_fill_order([left, extra_d, right], variables=("a", "b"))
         self.assertEqual(plan.order[0], "b")
 
     def test_min_fill_reduces_peak_table_size_on_chain(self):
