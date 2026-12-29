@@ -76,3 +76,19 @@ claim of novelty. Explicit finite relations may grow exponentially. The next
 milestone is to validate interface sufficiency against exhaustive tiny
 Builderment-like regions before adding symbolic flow relations or more
 aggressive compression.
+
+
+## Implementation checkpoint — 2026-12-29 (continued)
+
+Two independent mathematical building blocks now exist:
+
+- Finite boundary relations with canonical signatures, natural-join composition,
+  existential projection, and opt-in superset dominance.
+- Exact rational affine relations with RREF canonicalization, composition, and
+  existential elimination of internal flow variables.
+
+The affine tests include a straight-belt/equal-splitter composition and a
+cycle with free circulation. These validate the algebraic mechanics only;
+non-negativity, capacities, routing, and physical geometry are still outside
+the affine model. Unit tests and a CI workflow have been committed, but no
+GitHub Actions run is currently visible, so remote CI success is not claimed.
