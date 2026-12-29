@@ -1,2 +1,66 @@
 # Beyond-DPLL
-I’m just exploring the idea of having a different foundational algorithm for sat solvers, though I will do it for some specific constraints that I have in mind, without grand expectations. A fun project, and a hobby. 
+
+Research into alternative foundations for constraint solving, driven by spatial factory-design problems.
+
+This project asks whether a solver can do better than the traditional pattern of repeatedly choosing a variable, propagating consequences, backtracking from conflicts, and learning clauses. The goal is not to assume that CDCL is obsolete; it is to investigate alternative representations and search architectures rigorously, with working implementations and reproducible evidence.
+
+## Research driver: Builderment
+
+Our first and most important design problem is the Builderment factory-layout domain. It combines several kinds of reasoning:
+
+- **Spatial synthesis:** choose pieces, positions, orientations, and machine placements on a grid.
+- **Topology and routing:** determine which ports connect, including nonlocal underground connections.
+- **Exact flow:** satisfy conservation, splitter behavior, capacities, and steady-state circulation using exact rational arithmetic.
+- **Physical realizability:** an algebraically valid flow is not enough; it must be carried by a realizable arrangement of pieces.
+- **Mixed structure:** local geometry interacts with global connectivity, routing, and flow equations.
+
+Builderment is the design driver, not merely a benchmark to add after a generic SAT solver exists. We will nevertheless test which ideas generalize to ordinary SAT and other structured constraint problems.
+
+The existing `djradnad/buildermentSim` repository is a read-only research reference. This repository is the independent implementation workspace.
+
+## Initial research thesis
+
+A promising direction is to search over **sets of possible boundary behaviors** of partial regions, rather than treating every partial layout as an unrelated assignment.
+
+A region summary may need to capture, at minimum:
+
+- exposed ports and their directions/types;
+- unresolved routing obligations, including tunnel endpoints;
+- connectivity relationships between exposed ports;
+- exact flow totals and the algebraic relationships among open streams;
+- deferred capacity constraints;
+- machine/arm interface state and geometric obligations.
+
+The key research question is whether such summaries can be made both:
+
+1. **Sound and compositional:** replacing a partial region by its summary preserves exactly the completions relevant to the outside world.
+2. **Compact:** equivalent or dominated summaries can be merged or discarded without losing solutions.
+
+This is a hypothesis to test, not an established result.
+
+## Research principles
+
+1. Correctness before speed: every pruning, equivalence, and dominance rule needs a proof or a clearly stated restriction.
+2. Separate finding from proving: finding one valid layout is different from proving unsatisfiability, optimality, or exhaustive coverage.
+3. Exactness matters: use exact arithmetic for flow validation; do not let floating-point tolerances silently decide feasibility.
+4. Compare fairly: record hardware, limits, instance definitions, solver versions, seeds, and whether a run found a solution or completed a proof.
+5. Keep baselines: compare against the existing Builderment solvers and suitable established SAT/SMT/CP systems.
+6. Negative results count: document failed ideas and the conditions under which they fail.
+7. Preserve the reference repository: do not modify `buildermentSim` without separate explicit permission.
+
+## Repository map
+
+- `docs/RESEARCH_CHARTER.md` — scope, questions, and methodology.
+- `docs/BUILDERMENT_MODEL.md` — domain semantics and modeling boundaries.
+- `docs/INITIAL_HYPOTHESES.md` — falsifiable architectural hypotheses.
+- `experiments/README.md` — benchmark and experiment protocol.
+- `src/` — independent prototypes (to be added).
+- `tests/` — correctness and regression tests (to be added).
+
+## Current status
+
+**Stage 0 — project initialization.** The repository and research charter are being established. No new solver architecture has yet been demonstrated. The next milestone is a small, independently reproducible Builderment instance with a trusted exact verifier and baseline measurements.
+
+## Naming
+
+“Beyond-DPLL” is a working project name, not a claim that DPLL/CDCL has been surpassed.
