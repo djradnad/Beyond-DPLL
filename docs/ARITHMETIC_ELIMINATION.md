@@ -60,6 +60,12 @@ quality must continue to be measured on actual Builderment flow systems.
 
 Tests verify exact equivalence between input-order, min-product, and min-fill
 projection, correct removal of dominated inequalities, and rejection of
-unknown strategies. A Builderment-shaped two-commodity relation prints row
-and pair-generation metrics for all three strategies. The multi-input/two-output Builderment search fixture serves as a
+unknown strategies. A Builderment-shaped two-commodity relation measured:
+- input order: 92 generated pairs;
+- min-product: 79 generated pairs;
+- min-fill: 85 generated pairs.
+All three started with 34 rows and peaked at 34 rows, and all produced the
+same exact projection. Min-product remains the default because it was best
+on this fixture; min-fill is retained as an alternative rather than promoted
+from a single benchmark. The multi-input/two-output Builderment search fixture serves as a
 realistic regression for the arithmetic relaxation.
