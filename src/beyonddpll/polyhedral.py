@@ -49,7 +49,10 @@ class PolyhedralRelation:
     @staticmethod
     def _normalize(variables: Sequence[str], rows: Iterable[Sequence[Fraction]]
                    ) -> tuple[tuple[tuple[Fraction, ...], ...], bool]:
-        unique = {}
+        # Positive scalar multiples have the same left-hand side after
+        # normalization. For identical normalized coefficients, keep only
+        # the smallest right-hand side; all larger bounds are redundant.
+        strongest = {}
         for raw in rows:
             row = tuple(raw)
             coeffs, rhs = row[:-1], row[-1]
@@ -60,8 +63,11 @@ class PolyhedralRelation:
             first = next(value for value in coeffs if value != 0)
             scale = abs(first)  # positive scaling preserves <=
             normalized = tuple(value / scale for value in row)
-            unique[tuple(_enc(value) for value in normalized)] = normalized
-        ordered = sorted(unique.values(), key=lambda row: tuple(row))
+            key = tuple(_enc(value) for value in normalized[:-1])
+            previous = strongest.get(key)
+            if previous is None or normalized[-1] < previous[-1]:
+                strongest[key] = normalized
+        ordered = sorted(strongest.values(), key=lambda row: tuple(row))
         return tuple(ordered), False
 
     @classmethod
@@ -97,22 +103,49 @@ class PolyhedralRelation:
                 inequalities.append((coeffs, row[-1]))
         return PolyhedralRelation(names, inequalities)
 
-    def project(self, variables: Sequence[str]) -> "PolyhedralRelation":
-        """Existentially eliminate all variables not in the requested schema.
+    def project(
+        self,
+        variables: Sequence[str],
+        *,
+        strategy: str = "min-product",
+    ) -> "PolyhedralRelation":
+        """Existentially eliminate variables using exact Fourier-Motzkin.
 
-        Uses exact Fourier-Motzkin elimination. If an eliminated variable has
-        only upper or only lower bounds, those bounds disappear because the
-        variable can be chosen sufficiently far in the unconstrained direction.
+        The default min-product strategy chooses the next variable with the
+        smallest number of positive rows times negative rows, estimating the
+        number of generated pairwise combinations. This is the arithmetic
+        analogue of min-fill contraction ordering. The input strategy is
+        retained as a reference for differential tests.
         """
         keep = tuple(variables)
         if len(set(keep)) != len(keep) or any(v not in self.variables for v in keep):
             raise ValueError("projection must name unique variables in the relation")
         if self.inconsistent:
             return PolyhedralRelation(keep, [({}, -1)])
+        if strategy not in {"min-product", "input"}:
+            raise ValueError("strategy must be 'min-product' or 'input'")
 
         current = list(self.variables)
         rows = list(self._rows)
-        for variable in tuple(v for v in self.variables if v not in keep):
+        remaining = set(self.variables) - set(keep)
+        input_order = [v for v in self.variables if v in remaining]
+        while remaining:
+            if strategy == "input":
+                variable = next(v for v in input_order if v in remaining)
+            else:
+                scores = []
+                for index, name in enumerate(current):
+                    if name not in remaining:
+                        continue
+                    positive_count = sum(row[index] > 0 for row in rows)
+                    negative_count = sum(row[index] < 0 for row in rows)
+                    scores.append((
+                        positive_count * negative_count,
+                        positive_count + negative_count,
+                        index,
+                        name,
+                    ))
+                variable = min(scores)[-1]
             column = current.index(variable)
             positive, negative, zero = [], [], []
             for row in rows:
@@ -137,6 +170,7 @@ class PolyhedralRelation:
                     projected.append(combined)
 
             current.pop(column)
+            remaining.remove(variable)
             rows, bad = self._normalize(current, projected)
             if bad:
                 return PolyhedralRelation(keep, [({}, -1)])
