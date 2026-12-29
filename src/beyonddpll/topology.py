@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
-from .reference.builderment.pieces import DIRS, accepts, push_dirs, step
+from .reference.builderment.pieces import UG_REACH, accepts, push_dirs, step
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,15 @@ class LinkStatus:
 class LinkChange:
     source: tuple[int, int]
     direction: int
+    before: LinkStatus
+    after: LinkStatus
+
+
+@dataclass(frozen=True)
+class UndergroundLinkChange:
+    entrance: tuple[int, int]
+    direction: int
+    distance: int
     before: LinkStatus
     after: LinkStatus
 
@@ -49,10 +58,24 @@ class IncrementalTopology:
         for domain in self.domains.values():
             self._validate_domain(domain)
         self._status: dict[tuple[tuple[int, int], int], LinkStatus] = {}
+        self._ug_status: dict[tuple[tuple[int, int], int, int], LinkStatus] = {}
+        self._ug_impact: dict[tuple[int, int], set[tuple[tuple[int, int], int, int]]] = {
+            p: set() for p in cells
+        }
         self.recomputations = 0
+        self.underground_recomputations = 0
         for p in sorted(cells):
             for direction in range(4):
                 self._recompute(p, direction)
+                for distance in range(1, UG_REACH + 1):
+                    q = step(p, direction, distance)
+                    if q not in cells:
+                        break
+                    key = (p, direction, distance)
+                    self._ug_status[key] = self._calculate_underground(key)
+                    self.underground_recomputations += 1
+                    for offset in range(distance + 1):
+                        self._ug_impact[step(p, direction, offset)].add(key)
 
     @staticmethod
     def _validate_domain(domain: frozenset[str | None]) -> None:
@@ -83,6 +106,42 @@ class IncrementalTopology:
         forced = all(source_pushes) and all(target_accepts)
         return LinkStatus(possible, forced)
 
+    def _calculate_underground(
+        self, key: tuple[tuple[int, int], int, int]
+    ) -> LinkStatus:
+        entrance, direction, distance = key
+        target = step(entrance, direction, distance)
+        entrance_code = "I" + str(direction)
+        exit_code = "O" + str(direction)
+        if entrance_code not in self.domains[entrance] or exit_code not in self.domains[target]:
+            return LinkStatus(False, False)
+        intermediate = [
+            step(entrance, direction, offset)
+            for offset in range(1, distance)
+        ]
+        # A candidate exit is possible if each intermediate domain has at
+        # least one nonmatching choice; it is forced if none can be an earlier
+        # matching exit.
+        possible = all(self.domains[p] != frozenset({exit_code}) for p in intermediate)
+        forced = (
+            self.domains[entrance] == frozenset({entrance_code})
+            and self.domains[target] == frozenset({exit_code})
+            and all(exit_code not in self.domains[p] for p in intermediate)
+        )
+        return LinkStatus(possible, forced)
+
+    def _recompute_underground(
+        self, key: tuple[tuple[int, int], int, int]
+    ) -> UndergroundLinkChange | None:
+        before = self._ug_status[key]
+        after = self._calculate_underground(key)
+        self._ug_status[key] = after
+        self.underground_recomputations += 1
+        if before == after:
+            return None
+        entrance, direction, distance = key
+        return UndergroundLinkChange(entrance, direction, distance, before, after)
+
     def _recompute(self, p: tuple[int, int], direction: int) -> LinkChange | None:
         key = (p, direction)
         before = self._status.get(key, LinkStatus(False, False))
@@ -95,8 +154,8 @@ class IncrementalTopology:
         self,
         cell: tuple[int, int],
         allowed: Iterable[str | None],
-    ) -> tuple[LinkChange, ...]:
-        """Shrink one tile domain and update only incident directed edges."""
+    ) -> tuple[LinkChange | UndergroundLinkChange, ...]:
+        """Shrink one tile domain and update only incident surface/tunnel edges."""
         if cell not in self.domains:
             raise KeyError(cell)
         new_domain = frozenset(allowed)
@@ -113,9 +172,13 @@ class IncrementalTopology:
             q = self._neighbor(cell, direction)
             if q is not None:
                 affected.add((q, (direction + 2) % 4))
-        changes = []
+        changes: list[LinkChange | UndergroundLinkChange] = []
         for p, direction in sorted(affected):
             change = self._recompute(p, direction)
+            if change is not None:
+                changes.append(change)
+        for key in sorted(self._ug_impact[cell]):
+            change = self._recompute_underground(key)
             if change is not None:
                 changes.append(change)
         return tuple(changes)
@@ -136,6 +199,31 @@ class IncrementalTopology:
             for (p, d), status in sorted(self._status.items())
             if status.forced and self._neighbor(p, d) is not None
         )
+
+    def underground_status(
+        self, entrance: tuple[int, int], direction: int, distance: int
+    ) -> LinkStatus:
+        return self._ug_status[(entrance, direction, distance)]
+
+    def possible_underground_links(self):
+        return tuple(
+            (entrance, step(entrance, direction, distance), direction)
+            for (entrance, direction, distance), status in sorted(self._ug_status.items())
+            if status.possible
+        )
+
+    def forced_underground_links(self):
+        return tuple(
+            (entrance, step(entrance, direction, distance), direction)
+            for (entrance, direction, distance), status in sorted(self._ug_status.items())
+            if status.forced
+        )
+
+    def recompute_all_underground(self):
+        return {
+            key: self._calculate_underground(key)
+            for key in self._ug_status
+        }
 
     def recompute_all(self) -> dict[tuple[tuple[int, int], int], LinkStatus]:
         """Slow reference implementation for differential tests."""
