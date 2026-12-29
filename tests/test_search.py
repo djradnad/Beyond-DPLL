@@ -4,8 +4,9 @@ from fractions import Fraction
 
 from beyonddpll.reference.builderment.check import check
 from beyonddpll.reference.builderment.design import Design
+from beyonddpll.reference.builderment.design import Design
 from beyonddpll.reference.builderment.pieces import accepts, push_dirs
-from beyonddpll.search import TinyBuildermentSearch
+from beyonddpll.search import BuildermentSearch, TinyBuildermentSearch
 
 
 class IntegratedTinySearchTests(unittest.TestCase):
@@ -97,6 +98,45 @@ class IntegratedTinySearchTests(unittest.TestCase):
         result = solver.solve()
         self.assertEqual(result.solutions, ())
         self.assertGreater(result.stats.port_failures, 0)
+
+
+    def test_two_inputs_two_outputs_uses_commodity_lp_to_prune_wrong_route(self):
+        domains = {
+            (0, 0): {None},
+            (1, 0): {"B2", "B3"},
+            (2, 0): {"B0"},
+            (3, 0): {None},
+            (0, 1): {"B3"},
+            (1, 1): {"B3"},
+            (2, 1): {"S3"},
+            (3, 1): {"B3"},
+        }
+        inputs = [((0, 1), 3), ((1, 0), 2)]
+        outputs = [((3, 1), 3), ((2, 0), 0)]
+        rates = [Fraction(1, 2), Fraction(1, 2)]
+
+        expected = set()
+        for code in domains[(1, 0)]:
+            layout = {
+                cell: next(iter(domain))
+                for cell, domain in domains.items()
+                if cell != (1, 0) and next(iter(domain)) is not None
+            }
+            layout[(1, 0)] = code
+            report = check(
+                Design(layout), inputs, outputs, rates=rates, mix=True
+            )
+            if report["ok"]:
+                expected.add(tuple(sorted(layout.items())))
+
+        solver = BuildermentSearch(
+            4, 2, domains, inputs, outputs, rates=rates
+        )
+        result = solver.solve()
+        self.assertEqual(set(result.solutions), expected)
+        self.assertEqual(len(expected), 1)
+        self.assertGreaterEqual(result.stats.lp_failures, 1)
+        self.assertGreaterEqual(result.stats.maxflow_calls, 1)
 
     def test_float_rate_is_rejected(self):
         with self.assertRaises(TypeError):
