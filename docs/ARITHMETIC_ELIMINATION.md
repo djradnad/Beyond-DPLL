@@ -31,9 +31,12 @@ elimination and tensor-network contraction. The objective is not merely to
 reduce the original number of constraints, but to minimize intermediate
 representation growth.
 
-The heuristic is not guaranteed to find the globally optimal order. Its
-quality must be measured using peak row count and projection time on actual
-Builderment flow systems.
+The projector can optionally report initial/peak row counts, the number of
+positive-negative row pairs generated, and the actual elimination order.
+The multi-commodity flow relaxation exposes these metrics, and the integrated
+search accumulates peak rows and generated pairs. The heuristic is not
+guaranteed to find the globally optimal order; its quality must be measured
+on actual Builderment flow systems.
 
 ## Validation
 
