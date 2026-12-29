@@ -40,6 +40,27 @@ class ContractionTests(unittest.TestCase):
         self.assertEqual(plan.order[0], "a")
         self.assertEqual(plan.estimated_fill_edges, 0)
 
+    def test_domain_cardinality_is_union_across_factors(self):
+        left = SpatialArithmeticFactor(
+            ("a", "d"), ("f",),
+            [
+                ({"a": 0, "d": 0}, UNIVERSAL),
+                ({"a": 0, "d": 1}, UNIVERSAL),
+            ],
+        )
+        extra_d = SpatialArithmeticFactor(
+            ("d",), ("f",), [({"d": 2}, UNIVERSAL)]
+        )
+        right = SpatialArithmeticFactor(
+            ("b", "c"), ("f",),
+            [
+                ({"b": 0, "c": 0}, UNIVERSAL),
+                ({"b": 0, "c": 1}, UNIVERSAL),
+            ],
+        )
+        plan = min_fill_order([left, extra_d, right])
+        self.assertEqual(plan.order[0], "b")
+
     def test_min_fill_reduces_peak_table_size_on_chain(self):
         factors = [
             binary_pair("a", "b"),
