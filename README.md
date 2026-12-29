@@ -64,6 +64,7 @@ This is a hypothesis to test, not an established result.
 - `docs/SPATIAL_ARITHMETIC_FACTORS.md` — executable mixed discrete/arithmetic factor prototype.
 - `docs/CONTRACTION_ORDERING.md` — min-fill planning and variable-elimination experiments.
 - `docs/BUILDERMENT_REFERENCE.md` — pinned, read-only Builderment semantics snapshot and provenance.
+- `docs/BUILDERMENT_FLOW_COMPOSITION.md` — exact fixed-layout flow factor composition and reference comparisons.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
@@ -72,16 +73,18 @@ This is a hypothesis to test, not an established result.
 - `src/beyonddpll/geometry.py` — finite geometry-indexed factors with exact arithmetic leaves.
 - `src/beyonddpll/contraction.py` — weighted min-fill ordering and exact discrete bucket elimination.
 - `src/beyonddpll/builderment_factors.py` — exact local B/S/I/O flow factors derived from the pinned Builderment rules.
+- `src/beyonddpll/builderment_network.py` — exact composition of local tile flow equations for a fixed layout.
 - `tests/test_interfaces.py` — finite relation algebra tests.
 - `tests/test_affine.py` — exact affine composition and elimination tests.
 - `tests/test_polyhedral.py` — inequality projection and capacity-aware flow composition tests.
 - `tests/test_hybrid.py` and `tests/test_geometry.py` — nonconvex union, strict containment, and mixed-factor algebra tests.
 - `tests/test_contraction.py` — contraction-order equivalence and peak-table-size tests.
 - `tests/test_builderment_factors.py` — local factor checks against the copied exact Builderment verifier.
+- `tests/test_builderment_network.py` — multi-tile rational composition, sink-flow equality, and singular-cycle tests.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. This is still not a full Builderment solver: grid compatibility, tunnel pairing, cycles across multiple pieces, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. This is still not a full Builderment solver: grid compatibility, tunnel-pair choice, global non-idle-piece enforcement, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
 
 ## Naming
 
