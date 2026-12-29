@@ -1,7 +1,8 @@
 import unittest
 from fractions import Fraction
 
-from beyonddpll.builderment_factor_graph import solve_surface_factor_graph
+from beyonddpll.builderment_factor_graph import build_surface_factor_graph, solve_surface_factor_graph
+from beyonddpll.contraction import contract_discrete
 from beyonddpll.reference.builderment.check import check
 from beyonddpll.reference.builderment.design import Design
 
@@ -17,6 +18,23 @@ class BuildermentSurfaceFactorGraphTests(unittest.TestCase):
         )
         self.assertTrue(result.feasible)
         self.assertGreater(result.contraction.peak_entries, 0)
+        baseline = contract_discrete(result.factors)
+        baseline_projected = baseline.factor.eliminate_arithmetic(())
+        baseline_relation = baseline_projected.relation_for({})
+        self.assertEqual(bool(baseline_relation.branches), result.feasible)
+        self.assertLessEqual(
+            result.contraction.peak_arithmetic_variables,
+            len(baseline.factor.arithmetic),
+        )
+        print(
+            "mixed factor contraction:",
+            result.contraction.peak_entries,
+            result.contraction.peak_leaf_branches,
+            result.contraction.peak_arithmetic_variables,
+            result.contraction.peak_polyhedral_rows,
+            "discrete-only final arithmetic vars:",
+            len(baseline.factor.arithmetic),
+        )
 
     def test_incompatible_input_piece_is_rejected_by_factor_join(self):
         result = solve_surface_factor_graph(
