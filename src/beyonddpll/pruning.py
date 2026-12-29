@@ -197,6 +197,15 @@ class ConfigurationPruner:
         key = (configuration, size)
         if key in self._impossible:
             raise ValueError("cannot register a witness for a proven-impossible pair")
+        for proof in self._implications:
+            if (
+                proof.source == configuration
+                and size in proof.sizes
+                and (proof.target, size) in self._impossible
+            ):
+                raise ValueError(
+                    "witness contradicts an implication to a proven-impossible configuration"
+                )
         if key in self._witnesses:
             raise ValueError("a witness is already registered for this pair")
         self._witnesses[key] = witness_id

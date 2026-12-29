@@ -86,6 +86,13 @@ class ConfigurationPrunerTests(unittest.TestCase):
         self.assertIsNone(self.pruner.impossibility_certificate("B", SMALL))
         self.assertIsNone(self.pruner.impossibility_certificate("A", SMALL))
 
+    def test_witness_cannot_be_registered_after_implied_target_is_impossible(self):
+        self.pruner.add_implication(implies("A", "B", SMALL))
+        self.pruner.mark_impossible(impossible("B", SMALL))
+        with self.assertRaises(ValueError):
+            self.pruner.register_witness("A", SMALL, "layout-23")
+        self.assertIsNone(self.pruner.witness("A", SMALL))
+
     def test_new_implication_cannot_conflict_with_existing_witness(self):
         self.pruner.mark_impossible(impossible("B", SMALL))
         self.pruner.register_witness("A", SMALL, "layout-21")
