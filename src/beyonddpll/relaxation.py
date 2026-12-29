@@ -36,8 +36,11 @@ def topology_flow_relaxation(
 
     All currently possible surface and first-exit underground links are
     treated as simultaneously available. Flow may be routed arbitrarily
-    across them; splitter equal-share constraints and correlations between
-    tile choices are omitted. This enlarges the feasible set, so infeasibility
+    across them. For a fixed splitter with at least one forced internal
+    output, equalities among forced outputs and upper bounds on optional
+    outputs capture part of the equal-share rule. Other splitter subset
+    choices and correlations between tile choices remain relaxed. This
+    enlarges the feasible set, so infeasibility
     is a sound prune while feasibility is only inconclusive.
 
     Conservation is enforced separately for every commodity, while tile
