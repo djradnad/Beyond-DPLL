@@ -34,7 +34,10 @@ benchmark.
 
 ## Limitations and next measurements
 
-- Domain sizes are inferred from explicit table entries.
+- Domain sizes are inferred from the union of explicit values across all factors
+  containing each discrete variable; values absent from every table are unknown.
+- Bucket-size tie-breakers use original input-factor entry/leaf counts. They do
+  not predict the sizes of intermediate factors created during elimination.
 - The arithmetic part of the score is a crude leaf-count estimate.
 - The planner currently eliminates only discrete variables.
 - It does not yet estimate Fourier-Motzkin facet growth, rational coefficient
