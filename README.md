@@ -54,12 +54,12 @@ This is a hypothesis to test, not an established result.
 - `docs/BUILDERMENT_MODEL.md` — domain semantics and modeling boundaries.
 - `docs/INITIAL_HYPOTHESES.md` — falsifiable architectural hypotheses.
 - `experiments/README.md` — benchmark and experiment protocol.
-- `src/` — independent prototypes (to be added).
-- `tests/` — correctness and regression tests (to be added).
+- `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
+- `tests/test_interfaces.py` — algebra, projection, composition, and dominance tests.
 
 ## Current status
 
-**Stage 0 — project initialization.** The repository and research charter are being established. No new solver architecture has yet been demonstrated. The next milestone is a small, independently reproducible Builderment instance with a trusted exact verifier and baseline measurements.
+**Stage 1 — interface-algebra prototype.** The repository now contains a first executable component: explicit finite relations over named region boundaries, with canonical signatures, existential projection, natural-join composition, and opt-in superset dominance. This is a small mathematical building block, not yet a Builderment solver. The next milestone is exhaustive tiny-region tests showing that candidate interfaces preserve completion behavior.
 
 ## Naming
 
