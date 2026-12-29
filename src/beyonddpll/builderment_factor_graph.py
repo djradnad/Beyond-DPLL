@@ -57,6 +57,7 @@ def _tile_factor(
     *,
     containment_row_limit: int,
 ) -> SpatialArithmeticFactor:
+    domain_values = tuple(domain)
     piece_var = f"piece_{_cell_name(cell)}"
     edge_ids = tuple(sorted({edge for edge, _d in incoming + tuple(outgoing)}))
     discrete = (piece_var,) + edge_ids
@@ -65,9 +66,18 @@ def _tile_factor(
         edge: tuple(_flow_name(edge, c) for c in range(ncom))
         for edge in edge_ids
     }
+    deadout_vars = {
+        f"deadout_{_cell_name(cell)}_d{d}_c{c}"
+        for d in range(4) for c in range(ncom)
+    }
+    arithmetic = tuple(sorted(
+        set(in_vars)
+        | {name for flows in edge_flows.values() for name in flows}
+        | deadout_vars
+    ))
     entries = []
 
-    for piece in sorted(domain, key=lambda value: (value is None, "" if value is None else value)):
+    for piece in sorted(domain_values, key=lambda value: (value is None, "" if value is None else value)):
         if piece is not None and (
             len(piece) != 2 or piece[0] not in "BS" or piece[1] not in "0123"
         ):
@@ -93,9 +103,7 @@ def _tile_factor(
                 assignment[edge] = bits[offset]
                 offset += 1
 
-            variables = set(in_vars)
-            for flows in edge_flows.values():
-                variables.update(flows)
+            variables = set(arithmetic)
             equations = []
             inequalities = []
 
@@ -127,7 +135,6 @@ def _tile_factor(
                             if edge is not None
                             else f"deadout_{_cell_name(cell)}_d{direction}_c{commodity}"
                         )
-                        variables.add(rename[name])
 
                 for row in local._rows:
                     coefficients = {
@@ -147,6 +154,9 @@ def _tile_factor(
                             equations.append(({flow: 1}, 0))
                     equations.append((row, 0))
 
+                used_local_variables = set(rename.values())
+                for name in deadout_vars - used_local_variables:
+                    equations.append(({name: 1}, 0))
                 for edge, _direction in outgoing:
                     if outgoing_bits[edge] == 0:
                         for flow in edge_flows[edge]:
@@ -155,9 +165,8 @@ def _tile_factor(
                         for flow in edge_flows[edge]:
                             inequalities.append(({flow: -1}, 0))
 
-            ordered_variables = tuple(sorted(variables))
             relation = PolyhedralRelation.from_equations(
-                ordered_variables, equations, inequalities
+                arithmetic, equations, inequalities
             )
             hybrid = HybridRelation(
                 ordered_variables, (relation,),
@@ -165,16 +174,7 @@ def _tile_factor(
             )
             entries.append((assignment, hybrid))
 
-    return SpatialArithmeticFactor(discrete, tuple(sorted(
-        set(in_vars) | {name for flows in edge_flows.values() for name in flows}
-        | {
-            f"deadout_{_cell_name(cell)}_d{d}_c{c}"
-            for piece in domain if piece is not None
-            for d in push_dirs(piece)
-            if d not in {direction for _edge, direction in outgoing}
-            for c in range(ncom)
-        }
-    )), entries)
+    return SpatialArithmeticFactor(discrete, arithmetic, entries)
 
 
 def _port_factor(
@@ -241,12 +241,6 @@ def build_surface_factor_graph(
             incoming[q].append((edge, direction))
 
     factors: list[SpatialArithmeticFactor] = []
-    for cell in sorted(cells):
-        factors.append(_tile_factor(
-            cell, domains[cell], tuple(incoming[cell]), tuple(outgoing[cell]),
-            ncom, containment_row_limit=containment_row_limit,
-        ))
-
     for i, ((cell, direction), rate) in enumerate(zip(input_ports, rate_values)):
         edge = f"portin_{i}_{_cell_name(cell)}_d{direction}"
         incoming[cell].append((edge, direction))
@@ -264,8 +258,7 @@ def build_surface_factor_graph(
             edge, amounts, containment_row_limit=containment_row_limit
         ))
 
-    # Port factors must share the same discrete edge bits as the tile factor.
-    # Rebuild affected tile factors with the external edges included.
+    # Port factors share their edge bits and flow variables with tile factors.
     tile_factors = []
     for cell in sorted(cells):
         tile_factors.append(_tile_factor(
