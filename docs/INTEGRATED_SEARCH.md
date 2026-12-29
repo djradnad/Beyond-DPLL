@@ -25,12 +25,16 @@ restores domain and link state without rebuilding the grid.
 ## Current scope
 
 - Fixed small rectangular grid.
-- One input port, one output port, one commodity.
-- Belt and splitter tile domains in the current exhaustive test.
+- Multiple input and output ports are supported; each input is a distinct
+  commodity and the search uses the checker's equal-share mix semantics.
+- The original 2×2 exhaustive differential test uses one input/output.
+- A second 4×2 fixture uses two inputs and two outputs and verifies that the
+  commodity-preserving LP prunes a route that aggregate reachability and
+  max-flow cannot distinguish.
 - Underground topology is supported by the propagators, but not yet covered
-  by the end-to-end search differential fixture.
-- No machine footprints, multiple input/output ports, multi-commodity exact
-  leaf verification, objective optimization, or generalized learned clauses.
+  by the end-to-end multiport search differential fixture.
+- No machine footprints, objective optimization, or generalized learned
+  clauses.
 
 ## Validation and first benchmark
 
@@ -54,7 +58,14 @@ not reject a state. The eight exact rejections also show why the final exact
 Builderment checker remains necessary: the relaxations do not encode the
 splitter's exact equal-share behavior.
 
-This is a correctness/performance microbenchmark only. It does not predict
+A separate two-input/two-output fixture gives the second input two possible
+routes: one mixes correctly through the splitter, while the other reaches
+only one output. Both routes pass cell reachability; the aggregate max-flow
+relaxation can exchange commodities and remains optimistic. The exact
+multi-commodity LP rejects the wrong route after branching, while the
+reference checker confirms the surviving layout.
+
+These are correctness/performance microbenchmarks only. They do not predict
 scaling to the large Builderment instances.
 
 This is a correctness milestone, not a performance claim. The next
