@@ -65,12 +65,14 @@ def topology_flow_relaxation(
 
     surface = topology.possible_links()
     underground = topology.possible_underground_links()
+    forced_surface = set(topology.forced_links())
+    forced_underground = set(topology.forced_underground_links())
     edges = [
-        (p, q, f"s{i}")
-        for i, (p, q, _direction) in enumerate(surface)
+        (p, q, f"s{i}", (p, q, direction) in forced_surface)
+        for i, (p, q, direction) in enumerate(surface)
     ] + [
-        (p, q, f"u{i}")
-        for i, (p, q, _direction) in enumerate(underground)
+        (p, q, f"u{i}", (p, q, direction) in forced_underground)
+        for i, (p, q, direction) in enumerate(underground)
     ]
 
     variables: list[str] = []
@@ -82,14 +84,23 @@ def topology_flow_relaxation(
         p: [[] for _ in range(ncom)]
         for p in topology.domains
     }
+    forced_outgoing = {
+        p: [[] for _ in range(ncom)]
+        for p in topology.domains
+    }
+    optional_outgoing = {
+        p: [[] for _ in range(ncom)]
+        for p in topology.domains
+    }
     inequalities = []
-    for _p, _qcell, edge_id in edges:
+    for _p, _qcell, edge_id, is_forced in edges:
         for c in range(ncom):
             name = f"flow_{edge_id}_c{c}"
             variables.append(name)
             inequalities.append(({name: -1}, 0))
             outgoing[_p][c].append(name)
             incoming[_qcell][c].append(name)
+            (forced_outgoing if is_forced else optional_outgoing)[_p][c].append(name)
 
     equations = []
     for p in sorted(topology.domains):
@@ -109,6 +120,27 @@ def topology_flow_relaxation(
                 capacity_row[name] = capacity_row.get(name, Fraction(0)) + 1
         source_total = sum(source, Fraction(0))
         inequalities.append((capacity_row, capacity - source_total))
+
+    # A fixed splitter divides every commodity equally among all connected
+    # outputs. Forced outputs therefore carry equal flow. An optional output
+    # carries either zero or that same share, so its flow cannot exceed a
+    # forced output's flow. These are sound convex relaxations even when the
+    # optional connection set is not yet decided.
+    for p, domain in topology.domains.items():
+        if len(domain) != 1:
+            continue
+        code = next(iter(domain))
+        if code is None or not code.startswith("S"):
+            continue
+        for c in range(ncom):
+            fixed = forced_outgoing[p][c]
+            if not fixed:
+                continue
+            reference = fixed[0]
+            for other in fixed[1:]:
+                equations.append(({other: 1, reference: -1}, 0))
+            for optional in optional_outgoing[p][c]:
+                inequalities.append(({optional: 1, reference: -1}, 0))
 
     relation = PolyhedralRelation.from_equations(
         tuple(variables), equations, inequalities
