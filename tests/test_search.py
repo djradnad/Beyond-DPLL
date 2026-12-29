@@ -135,6 +135,7 @@ class IntegratedTinySearchTests(unittest.TestCase):
         result = solver.solve()
         self.assertEqual(set(result.solutions), expected)
         self.assertEqual(len(expected), 1)
+        print("multiport-search benchmark:", result.stats, "solutions:", len(result.solutions))
         self.assertGreaterEqual(result.stats.lp_failures, 1)
         self.assertGreaterEqual(result.stats.maxflow_calls, 1)
 
