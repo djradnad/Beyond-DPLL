@@ -169,7 +169,7 @@ def _tile_factor(
                 arithmetic, equations, inequalities
             )
             hybrid = HybridRelation(
-                ordered_variables, (relation,),
+                arithmetic, (relation,),
                 containment_row_limit=containment_row_limit,
             )
             entries.append((assignment, hybrid))
