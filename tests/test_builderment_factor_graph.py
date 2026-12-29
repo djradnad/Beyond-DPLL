@@ -77,6 +77,35 @@ class BuildermentSurfaceFactorGraphTests(unittest.TestCase):
             result.contraction.peak_polyhedral_rows,
         )
 
+
+    def test_factor_contraction_selects_valid_piece_alternative(self):
+        domains = {
+            (0, 0): {None},
+            (1, 0): {"B2", "B3"},
+            (2, 0): {"B0"},
+            (3, 0): {None},
+            (0, 1): {"B3"},
+            (1, 1): {"B3"},
+            (2, 1): {"S3"},
+            (3, 1): {"B3"},
+        }
+        result = solve_surface_factor_graph(
+            4, 2,
+            domains,
+            [((0, 1), 3), ((1, 0), 2)],
+            [((3, 1), 3), ((2, 0), 0)],
+            rates=[Fraction(1, 2), Fraction(1, 2)],
+        )
+        self.assertTrue(result.feasible)
+        self.assertEqual(len(result.relation.branches), 1)
+        print(
+            "choice-contraction metrics:",
+            result.contraction.peak_entries,
+            result.contraction.peak_leaf_branches,
+            result.contraction.peak_arithmetic_variables,
+            result.contraction.peak_polyhedral_rows,
+        )
+
     def test_commodity_mismatch_is_rejected_after_fixing_wrong_route(self):
         layout = {
             (0, 1): "B3",
