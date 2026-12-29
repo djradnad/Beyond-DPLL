@@ -74,6 +74,53 @@ class ContractionTests(unittest.TestCase):
         self.assertEqual(planned.factor.discrete, ())
         self.assertEqual(planned.factor.entry_count, 1)
 
+    def test_all_elimination_orders_preserve_mixed_relation(self):
+        factors = [
+            SpatialArithmeticFactor(
+                ("a", "b"), ("f",),
+                [
+                    ({"a": 0, "b": 0}, fixed(f=0)),
+                    ({"a": 1, "b": 1}, fixed(f=1)),
+                ],
+            ),
+            SpatialArithmeticFactor(
+                ("b", "c"), ("f", "g"),
+                [
+                    ({"b": 0, "c": 0}, fixed(f=0, g=2)),
+                    ({"b": 1, "c": 1}, fixed(f=1, g=3)),
+                ],
+            ),
+            SpatialArithmeticFactor(
+                ("c",), ("g",),
+                [
+                    ({"c": 0}, fixed(g=2)),
+                    ({"c": 1}, fixed(g=3)),
+                ],
+            ),
+        ]
+        signatures = {
+            contract_discrete(factors, order).factor.signature
+            for order in itertools.permutations(("a", "b", "c"))
+        }
+        self.assertEqual(len(signatures), 1)
+
+    def test_arithmetic_only_factors_survive_discrete_contraction(self):
+        spatial = SpatialArithmeticFactor(
+            ("tile",), ("f",),
+            [({"tile": "belt"}, fixed(f=2))],
+        )
+        global_bound = SpatialArithmeticFactor(
+            (), ("f",),
+            [({}, HybridRelation.singleton(
+                PolyhedralRelation(("f",), [({"f": 1}, 3), ({"f": -1}, -1)])
+            ))],
+        )
+        result = contract_discrete([spatial, global_bound])
+        relation = result.factor.relation_for({})
+        self.assertTrue(relation.accepts({"f": 2}))
+        self.assertFalse(relation.accepts({"f": 0}))
+        self.assertFalse(relation.accepts({"f": 4}))
+
     def test_contraction_preserves_arithmetic_relation(self):
         f0 = fixed(f=0)
         f2 = fixed(f=2)
