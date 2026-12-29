@@ -4,7 +4,7 @@
 
 Investigate whether a fundamentally different solving architecture can handle structured, spatial, mixed-domain constraint problems more effectively than a conventional DPLL/CDCL-centered approach.
 
-The initial target is the Builderment factory-layout problem. The longer-term ambition is to discover reusable ideas for other structured synthesis and constraint-solving domains.
+The primary target is the Builderment factory-layout problem. The longer-term ambition is to discover reusable ideas for other structured synthesis and constraint-solving domains. Builderment-first is an explicit project priority; general-purpose SAT is a secondary research outcome.
 
 We are not committing in advance to a single winning architecture. The project should maintain competing hypotheses, implement small prototypes, and let correctness arguments and experiments determine which directions survive.
 
@@ -107,3 +107,10 @@ count can grow exponentially. This is suitable for tiny correctness fixtures
 and research experiments, not yet a scalable flow engine. The next milestone
 is to connect the algebraic relations to discrete port/routing states and to
 test whether a proposed boundary signature really preserves every completion.
+
+
+## Foundational research direction — Arithmetic Tensor Geometry
+
+Arithmetic Tensor Geometry is a central research direction for the architecture, not a decorative analogy. Its precise formalization remains an open research task. The current candidate model uses geometry-indexed discrete factors whose entries carry exact rational relations, with composition, discrete-index elimination, arithmetic projection, and boundary extraction. See docs/ARITHMETIC_TENSOR_GEOMETRY.md.
+
+The proposed model must preserve unions of polyhedra when discrete alternatives are eliminated; replacing them by convex hulls is not generally exact. Tensor/factor contraction order, geometric separators, long-range routing, and boundary width become first-class algorithmic concerns. This document is a falsifiable proposal, not a claim that the mathematical framework is already complete.
