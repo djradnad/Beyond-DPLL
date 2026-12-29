@@ -130,6 +130,36 @@ class MultiCommodityRelaxationTests(unittest.TestCase):
         )
         self.assertTrue(result.feasible)
 
+
+    def test_min_product_and_input_order_match_on_multicommodity_grid(self):
+        layout = {
+            (0, 1): "B3",
+            (1, 1): "B3",
+            (2, 1): "S3",
+            (3, 1): "B3",
+            (1, 0): "B2",
+            (2, 0): "B0",
+        }
+        topology = IncrementalTopology(4, 2, {
+            (x, y): {layout.get((x, y))}
+            for y in range(2) for x in range(4)
+        })
+        sources = {
+            (0, 1): [Fraction(1, 2), 0],
+            (1, 0): [0, Fraction(1, 2)],
+        }
+        sinks = {
+            (3, 1): [Fraction(1, 4), Fraction(1, 4)],
+            (2, 0): [Fraction(1, 4), Fraction(1, 4)],
+        }
+        result = topology_flow_relaxation(topology, sources, sinks, ncom=2)
+        input_stats, min_stats = {}, {}
+        input_projection = result.relation.project((), strategy="input", stats=input_stats)
+        min_projection = result.relation.project((), strategy="min-product", stats=min_stats)
+        self.assertEqual(input_projection.signature, min_projection.signature)
+        self.assertEqual(input_projection.inconsistent, result.projected.inconsistent)
+        print("arithmetic projection metrics:", input_stats, min_stats)
+
     def test_float_flows_are_rejected(self):
         topology = IncrementalTopology(1, 1, {(0, 0): {"B3"}})
         with self.assertRaises(TypeError):

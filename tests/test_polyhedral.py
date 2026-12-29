@@ -63,6 +63,65 @@ class PolyhedralRelationTests(unittest.TestCase):
         self.assertTrue(relation.inconsistent)
         self.assertTrue(relation.project(()).inconsistent)
 
+
+    def test_min_product_order_matches_input_order(self):
+        relation = PolyhedralRelation.from_equations(
+            ("a", "b", "c", "d"),
+            [
+                ({"a": 1, "b": -1}, 0),
+                ({"b": 1, "c": -1}, 0),
+                ({"c": 1, "d": -1}, 0),
+                ({"a": 1, "d": 1}, 4),
+            ],
+            [
+                ({"a": -1}, 0),
+                ({"b": -1}, 0),
+                ({"c": -1}, 0),
+                ({"d": -1}, 0),
+            ],
+        )
+        input_order = relation.project((), strategy="input")
+        min_product = relation.project((), strategy="min-product")
+        self.assertEqual(input_order.signature, min_product.signature)
+        self.assertEqual(min_product.signature, relation.project(()).signature)
+
+    def test_dominated_parallel_inequalities_keep_strongest_bound(self):
+        relation = PolyhedralRelation(("x",), [
+            ({"x": 1}, 2),
+            ({"x": 2}, 3),
+            ({"x": 1}, 1),
+        ])
+        self.assertEqual(len(relation._rows), 1)
+        self.assertTrue(relation.accepts({"x": 1}))
+        self.assertFalse(relation.accepts({"x": 2}))
+
+    def test_unknown_projection_strategy_is_rejected(self):
+        relation = PolyhedralRelation(("x",), [({"x": 1}, 1)])
+        with self.assertRaises(ValueError):
+            relation.project((), strategy="random")
+
+
+    def test_projection_reports_intermediate_growth(self):
+        relation = PolyhedralRelation.from_equations(
+            ("a", "b", "c"),
+            [
+                ({"a": 1, "b": -1}, 0),
+                ({"b": 1, "c": -1}, 0),
+            ],
+            [
+                ({"a": -1}, 0),
+                ({"b": -1}, 0),
+                ({"c": -1}, 0),
+            ],
+        )
+        metrics = {}
+        projected = relation.project((), stats=metrics)
+        self.assertFalse(projected.inconsistent)
+        self.assertEqual(set(metrics["elimination_order"]), {"a", "b", "c"})
+        self.assertEqual(metrics["initial_rows"], len(relation._rows))
+        self.assertGreaterEqual(metrics["peak_rows"], metrics["initial_rows"])
+        self.assertGreaterEqual(metrics["generated_pairs"], 0)
+
     def test_float_coefficients_are_rejected(self):
         with self.assertRaises(TypeError):
             PolyhedralRelation(("x",), [({"x": 0.5}, 1)])

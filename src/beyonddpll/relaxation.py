@@ -16,6 +16,7 @@ class FlowRelaxationResult:
     projected: PolyhedralRelation
     variables: int
     links: int
+    projection_stats: dict[str, object]
 
 
 def _q(value) -> Fraction:
@@ -148,7 +149,13 @@ def topology_flow_relaxation(
     relation = PolyhedralRelation.from_equations(
         tuple(variables), equations, inequalities
     )
-    projected = relation.project(())
+    projection_stats: dict[str, object] = {}
+    projected = relation.project((), stats=projection_stats)
     return FlowRelaxationResult(
-        not projected.inconsistent, relation, projected, len(variables), len(edges)
+        not projected.inconsistent,
+        relation,
+        projected,
+        len(variables),
+        len(edges),
+        projection_stats,
     )
