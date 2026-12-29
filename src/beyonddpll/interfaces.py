@@ -1,6 +1,7 @@
 """Finite relational algebra for compositional region interfaces."""
 from __future__ import annotations
 import json
+import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Sequence
 
@@ -30,12 +31,23 @@ class InterfaceRelation:
             if len(values) != len(names):
                 raise ValueError("relation row has the wrong arity")
             for value in values:
+                if not (value is None or isinstance(value, (str, bool, int, float))):
+                    raise TypeError("boundary values must be JSON scalar values")
+                if isinstance(value, float) and not math.isfinite(value):
+                    raise ValueError("boundary floats must be finite")
                 _stable_value(value)
-                try:
-                    hash(value)
-                except TypeError as exc:
-                    raise TypeError("boundary values must be hashable scalars") from exc
             normalized.add(values)
+        # Python considers True == 1 and 1 == 1.0. Reject such ambiguous
+        # values within a column so the public frozenset remains lossless.
+        for column in range(len(names)):
+            seen: dict[str, Any] = {}
+            for row in normalized:
+                value = row[column]
+                key = _stable_value(value)
+                for prior in seen.values():
+                    if prior == value and type(prior) is not type(value):
+                        raise ValueError("a boundary column cannot mix equal values of different types")
+                seen[key] = value
         object.__setattr__(self, "ports", names)
         object.__setattr__(self, "rows", frozenset(normalized))
 
@@ -61,13 +73,13 @@ class InterfaceRelation:
         left_idx = tuple(self.ports.index(p) for p in shared)
         right_idx = tuple(other.ports.index(p) for p in shared)
         extra_idx = tuple(other.ports.index(p) for p in other_only)
-        right_by_key: dict[tuple[Any, ...], list[tuple[Any, ...]]] = {}
+        right_by_key: dict[tuple[str, ...], list[tuple[Any, ...]]] = {}
         for row in other.rows:
-            key = tuple(row[i] for i in right_idx)
+            key = tuple(_stable_value(row[i]) for i in right_idx)
             right_by_key.setdefault(key, []).append(row)
         joined = set()
         for left in self.rows:
-            key = tuple(left[i] for i in left_idx)
+            key = tuple(_stable_value(left[i]) for i in left_idx)
             for right in right_by_key.get(key, ()):
                 joined.add(left + tuple(right[i] for i in extra_idx))
         return InterfaceRelation(output_ports, joined)
@@ -78,7 +90,11 @@ class InterfaceRelation:
         Requires identical complete future-facing interfaces and no omitted
         objective, cost, or resource that distinguishes internal realizations.
         """
-        return self.ports == other.ports and other.rows <= self.rows
+        if self.ports != other.ports:
+            return False
+        mine = {tuple(_stable_value(v) for v in row) for row in self.rows}
+        theirs = {tuple(_stable_value(v) for v in row) for row in other.rows}
+        return theirs <= mine
 
 
 @dataclass(frozen=True)
