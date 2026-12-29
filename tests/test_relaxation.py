@@ -3,6 +3,7 @@ from fractions import Fraction
 
 from beyonddpll.maxflow import topology_maxflow
 from beyonddpll.relaxation import topology_flow_relaxation
+from beyonddpll.reference.builderment.design import Design, flows
 from beyonddpll.topology import IncrementalTopology
 
 
@@ -78,6 +79,56 @@ class MultiCommodityRelaxationTests(unittest.TestCase):
             topology, {(0, 0): [1]}, {(1, 0): [1]}, ncom=1
         )
         self.assertFalse(result.feasible)
+
+
+    def test_forced_splitter_outputs_are_equal(self):
+        layout = {
+            (0, 1): "B3",
+            (1, 1): "S3",
+            (2, 1): "B3",
+            (1, 0): "B0",
+        }
+        domains = {
+            (x, y): {layout.get((x, y))}
+            for y in range(2) for x in range(3)
+        }
+        topology = IncrementalTopology(3, 2, domains)
+        result = topology_flow_relaxation(
+            topology,
+            {(0, 1): [1]},
+            {(2, 1): [1]},
+            ncom=1,
+        )
+        # The north branch is a connected output but has no drain. With the
+        # splitter fixed, equal-share reasoning forces positive flow there.
+        self.assertFalse(result.feasible)
+
+        _inflow, drained = flows(
+            Design(layout),
+            {(0, 1): [Fraction(1)]},
+            {((2, 1), 3), ((1, 0), 0)},
+        )
+        self.assertEqual(drained[((2, 1), 3)][0], Fraction(1, 2))
+        self.assertEqual(drained[((1, 0), 0)][0], Fraction(1, 2))
+
+    def test_forced_splitter_with_both_outputs_drained_is_feasible(self):
+        layout = {
+            (0, 1): "B3",
+            (1, 1): "S3",
+            (2, 1): "B3",
+            (1, 0): "B0",
+        }
+        topology = IncrementalTopology(3, 2, {
+            (x, y): {layout.get((x, y))}
+            for y in range(2) for x in range(3)
+        })
+        result = topology_flow_relaxation(
+            topology,
+            {(0, 1): [1]},
+            {(2, 1): [Fraction(1, 2)], (1, 0): [Fraction(1, 2)]},
+            ncom=1,
+        )
+        self.assertTrue(result.feasible)
 
     def test_float_flows_are_rejected(self):
         topology = IncrementalTopology(1, 1, {(0, 0): {"B3"}})
