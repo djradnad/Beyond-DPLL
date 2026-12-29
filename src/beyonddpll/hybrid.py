@@ -188,8 +188,20 @@ class HybridRelation:
                 if result is None:
                     unknown += 1
                 elif result:
-                    dominated = True
-                    break
+                    reverse = _contains(candidate, other, row_limit=row_limit)
+                    checks += 1
+                    if reverse is None:
+                        unknown += 1
+                    if reverse is True:
+                        # Equivalent but differently represented regions:
+                        # retain exactly one deterministic representative.
+                        if repr(other.signature) < repr(candidate.signature):
+                            dominated = True
+                            break
+                    else:
+                        # Strict containment, or only one direction proved.
+                        dominated = True
+                        break
             if dominated:
                 subsumed += 1
             else:
