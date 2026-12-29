@@ -62,3 +62,17 @@ For each proposed idea:
 ## Scope and repository boundary
 
 This repository is the writable implementation workspace. The existing `djradnad/buildermentSim` repository is a read-only source of domain knowledge, test instances, and comparison baselines unless the owner separately authorizes a specific change.
+
+
+## Implementation checkpoint — 2026-12-29
+
+The first code component is a finite boundary-relation algebra in
+`src/beyonddpll/interfaces.py`. It supports exact relation signatures,
+existential projection, natural-join composition, and opt-in superset
+dominance. See `docs/INTERFACE_ALGEBRA.md`.
+
+This is an infrastructure prototype, not yet an end-to-end solver and not a
+claim of novelty. Explicit finite relations may grow exponentially. The next
+milestone is to validate interface sufficiency against exhaustive tiny
+Builderment-like regions before adding symbolic flow relations or more
+aggressive compression.
