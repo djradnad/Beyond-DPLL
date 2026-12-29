@@ -94,3 +94,10 @@ Before scaling, resolve and test:
 - symmetry: which transformations preserve the complete problem, including ports and objectives.
 
 Each rule should have a small executable test fixture.
+
+
+## 7. Tensor/factor representation requirements
+
+A candidate Arithmetic Tensor Geometry model may index local factors by discrete geometric and topological choices, with each entry carrying exact rational flow constraints. The global model is formed by composing factors on shared variables and eliminating internal indices/variables. Eliminating a discrete index can produce a union of arithmetic regions; this union must remain explicit or be represented by an exact equivalent. A convex hull is only a relaxation and cannot be used as an exact replacement.
+
+The factor semantics must be derived from Builderment itself. In particular, do not infer splitter rules from Shapez, Satisfactory, or Factorio. Each piece's behavior needs an executable micro-fixture checked against the reference implementation before it is encoded as a factor.
