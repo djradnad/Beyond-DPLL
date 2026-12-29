@@ -265,7 +265,7 @@ def build_surface_factor_graph(
             cell, domains[cell], tuple(incoming[cell]), tuple(outgoing[cell]),
             ncom, containment_row_limit=containment_row_limit,
         ))
-    return tuple(tile_factors + factors[len(cells):])
+    return tuple(tile_factors + factors)
 
 
 def solve_surface_factor_graph(
