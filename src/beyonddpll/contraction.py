@@ -1,6 +1,7 @@
 """Discrete variable elimination and a weighted min-fill contraction planner."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from math import prod
 from typing import Iterable, Sequence
@@ -21,6 +22,8 @@ class ContractionResult:
     order: tuple[str, ...]
     peak_entries: int
     peak_leaf_branches: int
+    peak_arithmetic_variables: int = 0
+    peak_polyhedral_rows: int = 0
 
 
 def _complexity(factor: SpatialArithmeticFactor) -> int:
@@ -165,3 +168,114 @@ def contract_discrete(
             sum(len(relation.branches) for _, relation in combined._entries.values()),
         )
     return ContractionResult(combined, selected, peak_entries, peak_leaves)
+
+
+
+def contract_mixed(
+    factors: Sequence[SpatialArithmeticFactor],
+    order: Sequence[str] | None = None,
+) -> ContractionResult:
+    """Eliminate discrete indices and arithmetic variables at their last use.
+
+    After each discrete bucket is joined and its index eliminated, any
+    arithmetic variable absent from all remaining factors is existentially
+    projected immediately. Arithmetic variables that occur in only one
+    initial factor are projected before discrete contraction. This is exact
+    variable elimination over the mixed spatial/arithmetic factor graph.
+    """
+    work = list(factors)
+    if not work:
+        raise ValueError("at least one factor is required")
+    selected = tuple(order) if order is not None else min_fill_order(work).order
+    present = {v for factor in work for v in factor.discrete}
+    if len(set(selected)) != len(selected) or not set(selected) <= present:
+        raise ValueError("elimination order must contain unique present discrete variables")
+
+    peak_entries = max((factor.entry_count for factor in work), default=0)
+    peak_leaves = max((
+        sum(len(relation.branches) for _, relation in factor._entries.values())
+        for factor in work
+    ), default=0)
+    peak_arithmetic = max((len(factor.arithmetic) for factor in work), default=0)
+    peak_rows = max((
+        len(branch._rows)
+        for factor in work
+        for _, relation in factor._entries.values()
+        for branch in relation.branches
+    ), default=0)
+
+    def record(factor: SpatialArithmeticFactor):
+        nonlocal peak_entries, peak_leaves, peak_arithmetic, peak_rows
+        peak_entries = max(peak_entries, factor.entry_count)
+        peak_leaves = max(
+            peak_leaves,
+            sum(len(relation.branches) for _, relation in factor._entries.values()),
+        )
+        peak_arithmetic = max(peak_arithmetic, len(factor.arithmetic))
+        peak_rows = max((
+            peak_rows,
+            *(
+                len(branch._rows)
+                for _, relation in factor._entries.values()
+                for branch in relation.branches
+            ),
+        ))
+
+    # Variables local to one factor can be eliminated immediately.
+    counts = Counter(
+        variable for factor in work for variable in factor.arithmetic
+    )
+    reduced_work = []
+    for factor in work:
+        keep = [v for v in factor.arithmetic if counts[v] > 1]
+        reduced = factor.eliminate_arithmetic(keep)
+        record(reduced)
+        reduced_work.append(reduced)
+    work = reduced_work
+
+    for variable in selected:
+        bucket = [factor for factor in work if variable in factor.discrete]
+        if not bucket:
+            continue
+        work = [factor for factor in work if variable not in factor.discrete]
+        bucket.sort(key=_complexity)
+        combined = bucket[0]
+        for factor in bucket[1:]:
+            combined = combined.compose(factor)
+            record(combined)
+            if combined.entry_count == 0:
+                break
+        reduced = combined.eliminate_discrete(variable)
+        record(reduced)
+
+        future_arithmetic = {
+            name for factor in work for name in factor.arithmetic
+        }
+        keep = [name for name in reduced.arithmetic if name in future_arithmetic]
+        reduced = reduced.eliminate_arithmetic(keep)
+        record(reduced)
+        work.append(reduced)
+
+    work.sort(key=_complexity)
+    combined = work[0]
+    for index, factor in enumerate(work[1:]):
+        combined = combined.compose(factor)
+        record(combined)
+        future_arithmetic = {
+            name for remaining in work[index + 2:]
+            for name in remaining.arithmetic
+        }
+        keep = [name for name in combined.arithmetic if name in future_arithmetic]
+        combined = combined.eliminate_arithmetic(keep)
+        record(combined)
+
+    combined = combined.eliminate_arithmetic(())
+    record(combined)
+    return ContractionResult(
+        combined,
+        selected,
+        peak_entries,
+        peak_leaves,
+        peak_arithmetic,
+        peak_rows,
+    )
