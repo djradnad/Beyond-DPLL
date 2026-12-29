@@ -114,9 +114,9 @@ class PolyhedralRelation:
 
         The default min-product strategy chooses the next variable with the
         smallest number of positive rows times negative rows, estimating the
-        number of generated pairwise combinations. This is the arithmetic
-        analogue of min-fill contraction ordering. The input strategy is
-        retained as a reference for differential tests.
+        number of generated pairwise combinations. The optional min-fill
+        strategy minimizes primal-graph fill edges, as in graphical-model
+        elimination. Input order remains available for differential tests.
         """
         keep = tuple(variables)
         if len(set(keep)) != len(keep) or any(v not in self.variables for v in keep):
