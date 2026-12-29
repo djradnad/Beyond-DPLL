@@ -34,9 +34,22 @@ representation growth.
 The projector can optionally report initial/peak row counts, the number of
 positive-negative row pairs generated, and the actual elimination order.
 The multi-commodity flow relaxation exposes these metrics, and the integrated
-search accumulates peak rows and generated pairs. The heuristic is not
-guaranteed to find the globally optimal order; its quality must be measured
-on actual Builderment flow systems.
+search accumulates peak rows and generated pairs.
+
+On the 4×2 two-input/two-output Builderment network, the exact same projected
+relation was obtained under both strategies. Input order generated 92
+positive-negative pairs; min-product generated 79 (14.1% fewer). Both started
+with 34 rows and peaked at 34 rows. This is a small but direct measurement of
+the ordering heuristic on a real Builderment-shaped flow model.
+
+The first fixed-order multiport search caused the full CI suite to take 27.4
+seconds. After adding min-product ordering and dominated-row removal, 101
+tests completed in 0.984 seconds. That suite-level comparison is not an
+isolated benchmark, and both optimizations changed together, so the full
+runtime improvement cannot be attributed to variable ordering alone.
+
+The heuristic is not guaranteed to find the globally optimal order; its
+quality must continue to be measured on actual Builderment flow systems.
 
 ## Validation
 
