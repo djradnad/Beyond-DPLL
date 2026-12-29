@@ -25,7 +25,7 @@ class InterfaceRelation:
             raise ValueError("interface port names must be unique")
         if any(not isinstance(name, str) or not name for name in names):
             raise ValueError("interface port names must be non-empty strings")
-        normalized = set()
+        row_values = []
         for row in rows:
             values = tuple(row)
             if len(values) != len(names):
@@ -36,12 +36,12 @@ class InterfaceRelation:
                 if isinstance(value, float) and not math.isfinite(value):
                     raise ValueError("boundary floats must be finite")
                 _stable_value(value)
-            normalized.add(values)
+            row_values.append(values)
         # Python considers True == 1 and 1 == 1.0. Reject such ambiguous
         # values within a column so the public frozenset remains lossless.
         for column in range(len(names)):
             seen: dict[str, Any] = {}
-            for row in normalized:
+            for row in row_values:
                 value = row[column]
                 key = _stable_value(value)
                 for prior in seen.values():
@@ -49,7 +49,7 @@ class InterfaceRelation:
                         raise ValueError("a boundary column cannot mix equal values of different types")
                 seen[key] = value
         object.__setattr__(self, "ports", names)
-        object.__setattr__(self, "rows", frozenset(normalized))
+        object.__setattr__(self, "rows", frozenset(row_values))
 
     @property
     def signature(self) -> tuple[Any, ...]:
