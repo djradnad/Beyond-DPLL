@@ -108,6 +108,7 @@ class PolyhedralRelation:
         variables: Sequence[str],
         *,
         strategy: str = "min-product",
+        stats: dict[str, Any] | None = None,
     ) -> "PolyhedralRelation":
         """Existentially eliminate variables using exact Fourier-Motzkin.
 
@@ -120,7 +121,15 @@ class PolyhedralRelation:
         keep = tuple(variables)
         if len(set(keep)) != len(keep) or any(v not in self.variables for v in keep):
             raise ValueError("projection must name unique variables in the relation")
+        metrics = {
+            "initial_rows": len(self._rows),
+            "peak_rows": len(self._rows),
+            "generated_pairs": 0,
+            "elimination_order": [],
+        }
         if self.inconsistent:
+            if stats is not None:
+                stats.update(metrics)
             return PolyhedralRelation(keep, [({}, -1)])
         if strategy not in {"min-product", "input"}:
             raise ValueError("strategy must be 'min-product' or 'input'")
@@ -159,6 +168,7 @@ class PolyhedralRelation:
 
             projected = [tuple(row[i] for i in range(len(row)) if i != column)
                          for row in zero]
+            metrics["generated_pairs"] += len(positive) * len(negative)
             for upper in positive:
                 for lower in negative:
                     upper_scale = -lower[column]
@@ -171,10 +181,16 @@ class PolyhedralRelation:
 
             current.pop(column)
             remaining.remove(variable)
+            metrics["elimination_order"].append(variable)
             rows, bad = self._normalize(current, projected)
+            metrics["peak_rows"] = max(metrics["peak_rows"], len(rows))
             if bad:
+                if stats is not None:
+                    stats.update(metrics)
                 return PolyhedralRelation(keep, [({}, -1)])
 
+        if stats is not None:
+            stats.update(metrics)
         if tuple(current) != keep:
             inequalities = []
             for row in rows:
