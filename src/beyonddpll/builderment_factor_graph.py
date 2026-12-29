@@ -49,6 +49,7 @@ def _tile_factor(
     incoming: Sequence[tuple[str, int]],
     outgoing: Sequence[tuple[str, int]],
     ncom: int,
+    edge_domains: Mapping[str, tuple[int, ...]],
     *,
     containment_row_limit: int,
 ) -> SpatialArithmeticFactor:
@@ -79,10 +80,18 @@ def _tile_factor(
             raise ValueError("surface factor graph currently supports only B/S pieces and empty cells")
 
         bit_domains = []
-        for _edge, direction in incoming:
-            bit_domains.append((0, 1) if piece is not None and accepts(piece, direction) else (0,))
-        for _edge, direction in outgoing:
-            bit_domains.append((0, 1) if piece is not None and direction in push_dirs(piece) else (0,))
+        for edge, direction in incoming:
+            supports = piece is not None and accepts(piece, direction)
+            bit_domains.append(tuple(
+                bit for bit in edge_domains[edge]
+                if bit == 0 or supports
+            ))
+        for edge, direction in outgoing:
+            supports = piece is not None and direction in push_dirs(piece)
+            bit_domains.append(tuple(
+                bit for bit in edge_domains[edge]
+                if bit == 0 or supports
+            ))
 
         for bits in product(*bit_domains):
             assignment = {piece_var: piece}
@@ -243,8 +252,10 @@ def build_surface_factor_graph(
     if len(rate_values) != ncom or any(value <= 0 for value in rate_values):
         raise ValueError("rates must contain one positive value per input")
 
+    domain_values = {cell: tuple(values) for cell, values in domains.items()}
     incoming: dict[tuple[int, int], list[tuple[str, int]]] = {p: [] for p in cells}
     outgoing: dict[tuple[int, int], list[tuple[str, int]]] = {p: [] for p in cells}
+    edge_domains: dict[str, tuple[int, ...]] = {}
     for x, y in sorted(cells):
         p = (x, y)
         for direction, (dx, dy) in enumerate(((0, -1), (-1, 0), (0, 1), (1, 0))):
@@ -254,11 +265,25 @@ def build_surface_factor_graph(
             edge = _edge_id(p, direction, q)
             outgoing[p].append((edge, direction))
             incoming[q].append((edge, direction))
+            source_values = [code for code in domain_values[p] if code is not None]
+            target_values = [code for code in domain_values[q] if code is not None]
+            possible = (
+                any(direction in push_dirs(code) for code in source_values)
+                and any(accepts(code, direction) for code in target_values)
+            )
+            forced = (
+                bool(source_values) and len(source_values) == len(domain_values[p])
+                and bool(target_values) and len(target_values) == len(domain_values[q])
+                and all(direction in push_dirs(code) for code in source_values)
+                and all(accepts(code, direction) for code in target_values)
+            )
+            edge_domains[edge] = (1,) if forced else ((0, 1) if possible else (0,))
 
     factors: list[SpatialArithmeticFactor] = []
     for i, ((cell, direction), rate) in enumerate(zip(input_ports, rate_values)):
         edge = f"portin_{i}_{_cell_name(cell)}_d{direction}"
         incoming[cell].append((edge, direction))
+        edge_domains[edge] = (1,)
         amounts = [Fraction(0)] * ncom
         amounts[i] = rate
         factors.append(_port_factor(
@@ -268,6 +293,7 @@ def build_surface_factor_graph(
     for i, (cell, direction) in enumerate(output_ports):
         edge = f"portout_{i}_{_cell_name(cell)}_d{direction}"
         outgoing[cell].append((edge, direction))
+        edge_domains[edge] = (1,)
         amounts = [rate / nout for rate in rate_values]
         factors.append(_port_factor(
             edge, amounts, containment_row_limit=containment_row_limit
@@ -277,8 +303,8 @@ def build_surface_factor_graph(
     tile_factors = []
     for cell in sorted(cells):
         tile_factors.append(_tile_factor(
-            cell, domains[cell], tuple(incoming[cell]), tuple(outgoing[cell]),
-            ncom, containment_row_limit=containment_row_limit,
+            cell, domain_values[cell], tuple(incoming[cell]), tuple(outgoing[cell]),
+            ncom, edge_domains, containment_row_limit=containment_row_limit,
         ))
     return tuple(tile_factors + factors)
 
