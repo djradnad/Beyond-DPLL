@@ -64,6 +64,7 @@ This is a hypothesis to test, not an established result.
 - `docs/SPATIAL_ARITHMETIC_FACTORS.md` — executable mixed discrete/arithmetic factor prototype.
 - `docs/CONTRACTION_ORDERING.md` — min-fill planning and variable-elimination experiments.
 - `docs/BUILDERMENT_CONFIGURATION_PRUNING.md` — research plan for safely reducing partial configurations and deriving size-feasibility lower bounds.
+- `docs/PROOF_CARRYING_PRUNING.md` — exact-size impossibility certificates and implication-based proof propagation.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
@@ -71,15 +72,17 @@ This is a hypothesis to test, not an established result.
 - `src/beyonddpll/hybrid.py` — exact finite unions of polyhedra with conservative containment pruning.
 - `src/beyonddpll/geometry.py` — finite geometry-indexed factors with exact arithmetic leaves.
 - `src/beyonddpll/contraction.py` — weighted min-fill ordering and exact discrete bucket elimination.
+- `src/beyonddpll/pruning.py` — proof-carrying, size-specific configuration pruning.
 - `tests/test_interfaces.py` — finite relation algebra tests.
 - `tests/test_affine.py` — exact affine composition and elimination tests.
 - `tests/test_polyhedral.py` — inequality projection and capacity-aware flow composition tests.
 - `tests/test_hybrid.py` and `tests/test_geometry.py` — nonconvex union, strict containment, and mixed-factor algebra tests.
 - `tests/test_contraction.py` — contraction-order equivalence and peak-table-size tests.
+- `tests/test_pruning.py` — implication closure, size scoping, and witness/proof consistency tests.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations, exact rational polyhedra, finite unions of polyhedra with strict-Fourier-Motzkin containment checks, geometry-indexed mixed factors, and a min-fill discrete contraction prototype. These are algebraic building blocks, not yet a Builderment solver. Explicit factor tables and Fourier-Motzkin can still grow exponentially; provenance needed for distinct-layout enumeration is not yet retained. The spatial/arithmetic factor prototype has been merged, and contraction ordering is under test in PR #4.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository contains finite behavioral relations, exact rational affine equations, exact rational polyhedra, finite unions of polyhedra with strict-Fourier-Motzkin containment checks, geometry-indexed mixed factors, a min-fill discrete contraction prototype, and an abstract proof ledger for configuration pruning. These are algebraic building blocks, not yet a Builderment solver. The proof ledger records caller-supplied claims; it does not discover Builderment-specific impossibility rules or verify their mathematical evidence. Explicit factor tables and Fourier-Motzkin can still grow exponentially; provenance needed for distinct-layout enumeration is not yet retained. The spatial/arithmetic factor prototype has been merged, and contraction ordering remains an experimental branch.
 
 ## Naming
 
