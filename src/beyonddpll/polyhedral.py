@@ -114,9 +114,9 @@ class PolyhedralRelation:
 
         The default min-product strategy chooses the next variable with the
         smallest number of positive rows times negative rows, estimating the
-        number of generated pairwise combinations. This is the arithmetic
-        analogue of min-fill contraction ordering. The input strategy is
-        retained as a reference for differential tests.
+        number of generated pairwise combinations. The optional min-fill
+        strategy minimizes primal-graph fill edges, as in graphical-model
+        elimination. Input order remains available for differential tests.
         """
         keep = tuple(variables)
         if len(set(keep)) != len(keep) or any(v not in self.variables for v in keep):
@@ -131,8 +131,8 @@ class PolyhedralRelation:
             if stats is not None:
                 stats.update(metrics)
             return PolyhedralRelation(keep, [({}, -1)])
-        if strategy not in {"min-product", "input"}:
-            raise ValueError("strategy must be 'min-product' or 'input'")
+        if strategy not in {"min-product", "min-fill", "input"}:
+            raise ValueError("strategy must be 'min-product', 'min-fill', or 'input'")
 
         current = list(self.variables)
         rows = list(self._rows)
@@ -141,7 +141,7 @@ class PolyhedralRelation:
         while remaining:
             if strategy == "input":
                 variable = next(v for v in input_order if v in remaining)
-            else:
+            elif strategy == "min-product":
                 scores = []
                 for index, name in enumerate(current):
                     if name not in remaining:
@@ -151,6 +151,36 @@ class PolyhedralRelation:
                     scores.append((
                         positive_count * negative_count,
                         positive_count + negative_count,
+                        index,
+                        name,
+                    ))
+                variable = min(scores)[-1]
+            else:
+                row_supports = [
+                    {i for i, coefficient in enumerate(row[:-1]) if coefficient}
+                    for row in rows
+                ]
+                adjacency = [set() for _ in current]
+                for support in row_supports:
+                    for index in support:
+                        adjacency[index].update(support - {index})
+                scores = []
+                for index, name in enumerate(current):
+                    if name not in remaining:
+                        continue
+                    neighbors = adjacency[index]
+                    fill = sum(
+                        1
+                        for left in neighbors
+                        for right in neighbors
+                        if left < right and right not in adjacency[left]
+                    )
+                    positive_count = sum(row[index] > 0 for row in rows)
+                    negative_count = sum(row[index] < 0 for row in rows)
+                    scores.append((
+                        fill,
+                        positive_count * negative_count,
+                        len(neighbors),
                         index,
                         name,
                     ))

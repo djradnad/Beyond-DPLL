@@ -22,7 +22,12 @@ magnitude, rows with identical coefficient vectors are equivalent except
 for their right-hand sides. Only the smallest right-hand side is retained.
 
 The old input-order elimination remains available as
-`project(..., strategy="input")` for differential testing.
+`project(..., strategy="input")` for differential testing. A second
+experimental strategy, `project(..., strategy="min-fill")`, constructs the
+primal constraint graph and chooses the variable that introduces the fewest
+missing edges among its neighbors, breaking ties by the min-product estimate.
+The default remains min-product until measured benchmarks show a consistent
+advantage for another strategy.
 
 ## Why this is relevant
 
@@ -53,7 +58,14 @@ quality must continue to be measured on actual Builderment flow systems.
 
 ## Validation
 
-Tests verify exact equivalence between input-order and min-product projection,
-correct removal of dominated inequalities, and rejection of unknown
-strategies. The multi-input/two-output Builderment search fixture serves as a
+Tests verify exact equivalence between input-order, min-product, and min-fill
+projection, correct removal of dominated inequalities, and rejection of
+unknown strategies. A Builderment-shaped two-commodity relation measured:
+- input order: 92 generated pairs;
+- min-product: 79 generated pairs;
+- min-fill: 85 generated pairs.
+All three started with 34 rows and peaked at 34 rows, and all produced the
+same exact projection. Min-product remains the default because it was best
+on this fixture; min-fill is retained as an alternative rather than promoted
+from a single benchmark. The multi-input/two-output Builderment search fixture serves as a
 realistic regression for the arithmetic relaxation.

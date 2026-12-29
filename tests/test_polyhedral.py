@@ -82,8 +82,10 @@ class PolyhedralRelationTests(unittest.TestCase):
         )
         input_order = relation.project((), strategy="input")
         min_product = relation.project((), strategy="min-product")
+        min_fill = relation.project((), strategy="min-fill")
         self.assertEqual(input_order.signature, min_product.signature)
-        self.assertEqual(min_product.signature, relation.project(()).signature)
+        self.assertEqual(min_product.signature, min_fill.signature)
+        self.assertEqual(min_fill.signature, relation.project(()).signature)
 
     def test_dominated_parallel_inequalities_keep_strongest_bound(self):
         relation = PolyhedralRelation(("x",), [
