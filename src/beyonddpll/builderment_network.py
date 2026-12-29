@@ -133,6 +133,8 @@ def fixed_layout_flow_relation(
                 conservation[_link_name(q, p, c)] = -1
             equations.append((conservation, Fraction(source[c])))
             inequalities.append(({total: -1}, 0))
+            if not k:
+                equations.append(({total: 1}, 0))
             for name, _kind, commodity in out_records:
                 if commodity != c:
                     continue
