@@ -3,6 +3,8 @@ import unittest
 from fractions import Fraction
 
 from beyonddpll.builderment_network import fixed_layout_flow_relation
+from beyonddpll.relaxation import topology_flow_relaxation
+from beyonddpll.topology import IncrementalTopology
 from beyonddpll.reference.builderment.check import check
 from beyonddpll.reference.builderment.design import Design
 from beyonddpll.reference.builderment.pieces import accepts, push_dirs
@@ -48,6 +50,19 @@ class TinyBuildermentExhaustiveTests(unittest.TestCase):
                 msg=f"factor disagreed with reference on {design.tiles!r}",
             )
             factor_agreements += 1
+
+            domains = {p: {layout.get(p)} for p in cells}
+            topology = IncrementalTopology(width, height, domains)
+            relaxed = topology_flow_relaxation(
+                topology,
+                sources,
+                {(0, 0): [Fraction(1)]},
+                ncom=1,
+            )
+            self.assertTrue(
+                relaxed.feasible,
+                msg=f"multi-commodity relaxation pruned a reference-valid layout: {design.tiles!r}",
+            )
 
         self.assertGreater(tested, 0)
         self.assertGreater(valid, 0)
