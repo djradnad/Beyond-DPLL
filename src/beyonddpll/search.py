@@ -25,6 +25,8 @@ class SearchStats:
     maxflow_failures: int
     lp_calls: int
     lp_failures: int
+    lp_peak_rows: int
+    lp_generated_pairs: int
     exact_checks: int
     exact_rejections: int
     memo_hits: int
@@ -112,6 +114,8 @@ class BuildermentSearch:
             "maxflow_failures": 0,
             "lp_calls": 0,
             "lp_failures": 0,
+            "lp_peak_rows": 0,
+            "lp_generated_pairs": 0,
             "exact_checks": 0,
             "exact_rejections": 0,
             "memo_hits": 0,
@@ -246,6 +250,13 @@ class BuildermentSearch:
             self._stats["lp_calls"] += 1
             lp = topology_flow_relaxation(
                 self.topology, self.sources, self.sinks, ncom=self.ncom
+            )
+            self._stats["lp_peak_rows"] = max(
+                self._stats["lp_peak_rows"],
+                int(lp.projection_stats.get("peak_rows", 0)),
+            )
+            self._stats["lp_generated_pairs"] += int(
+                lp.projection_stats.get("generated_pairs", 0)
             )
             if not lp.feasible:
                 self._stats["lp_failures"] += 1
