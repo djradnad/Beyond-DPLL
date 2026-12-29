@@ -21,6 +21,22 @@ underlying search. The primary target is the number and complexity of distinct
 partial configurations that survive sound pruning. Piles should then be formed
 from that reduced set.
 
+## Initial workload observation
+
+A previously discussed run produced 602,418 merged six-column partial
+configurations distributed across 512 piles (about 1,177 per pile on average).
+The piles were described as mixed collections rather than separate flow
+families, and only 2 of the 512 had been searched at that point. Treat these
+as historical workload observations, not a current benchmark.
+
+This distinction matters: a pile should not be treated as a semantic
+configuration class unless its construction proves that property. The
+reference `woabj.cpp` also documents `--fshard k/K` as partitioning source
+states for expansion, with the union over shards covering every layout, and
+`--batch` as limiting how many distinct states are held for a join at once.
+Those are workload-management mechanisms; they do not, by themselves, prove
+that the underlying states are redundant or independent.
+
 ## Candidate pruning layers
 
 The intended architecture is a sequence of increasingly expensive necessary
