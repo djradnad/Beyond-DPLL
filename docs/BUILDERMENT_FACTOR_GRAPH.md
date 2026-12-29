@@ -23,15 +23,18 @@ commodity flow vector to the requested source or mixed-output demand.
 
 ## Contraction
 
-The solver uses discrete bucket contraction and its min-fill planner to
-eliminate piece and link indices. Discrete alternatives are unioned as exact
-hybrid-relation branches; they are not convexified. It then projects all
-internal rational flow variables to decide whether any modeled flow exists.
+The solver uses mixed bucket contraction and its min-fill planner to
+eliminate piece and link indices. As soon as a rational flow variable is no
+longer shared with any remaining factor, it is projected immediately; tile
+local inflow and unused-output variables can be eliminated before the full
+grid is combined. Discrete alternatives are unioned as exact hybrid-relation
+branches; they are not convexified. The final factor decides whether any
+modeled flow exists.
 
-The contraction records peak factor entries and peak arithmetic leaf
-branches. This is the first experiment where spatial choices and arithmetic
-relations are contracted together rather than handled by separate search
-propagators.
+The contraction records peak factor entries, arithmetic leaf
+branches, arithmetic-variable count, and polyhedral row count. This is the
+first experiment where spatial choices and arithmetic relations are
+contracted together rather than handled by separate search propagators.
 
 ## Correctness boundary
 
