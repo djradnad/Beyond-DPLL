@@ -63,6 +63,7 @@ This is a hypothesis to test, not an established result.
 - `docs/BUILDERMENT_BASELINE.md` — read-only survey of the existing solver portfolio and historical race data.
 - `docs/SPATIAL_ARITHMETIC_FACTORS.md` — executable mixed discrete/arithmetic factor prototype.
 - `docs/CONTRACTION_ORDERING.md` — min-fill planning and variable-elimination experiments.
+- `docs/BUILDERMENT_CONFIGURATION_PRUNING.md` — research plan for safely reducing partial configurations and deriving size-feasibility lower bounds.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
