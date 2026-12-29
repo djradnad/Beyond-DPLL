@@ -14,7 +14,8 @@ The shared tile capacity is:
 `sum_c(source[p,c] + sum(incoming f[e,c])) <= 1`
 
 The complete rational linear system is projected to zero variables using
-exact Fourier-Motzkin elimination. If the projection is empty, the topology
+exact Fourier-Motzkin elimination with a min-product variable ordering and
+dominated-row removal. If the projection is empty, the topology
 state is impossible.
 
 ## Why this is still a relaxation
@@ -44,7 +45,9 @@ splitter whose undrained branch is detected by forced-output equality.
 
 ## Cost and next step
 
-Fourier-Motzkin can grow exponentially. This is intended as a stronger,
-more expensive propagator after cheap topology and max-flow checks. The next
-optimization is incremental row construction/caching keyed by the topology
-signature, and eventually exact conditional rows for the full splitter output subset, including external ports.
+Fourier-Motzkin can still grow exponentially. Min-product ordering reduces
+avoidable intermediate growth but is only a heuristic. This is intended as a
+stronger, more expensive propagator after cheap topology and max-flow checks.
+Next optimizations include measuring peak row counts, incremental row
+construction/caching keyed by topology signature, and exact conditional rows
+for the full splitter output subset, including external ports.
