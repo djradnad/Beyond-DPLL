@@ -21,12 +21,14 @@ class ReversibleTopologyTrailTests(unittest.TestCase):
         topology = IncrementalTopology(5, 1, {
             (0, 0): {"I3"},
             (1, 0): {"B1", "O3"},
-            (2, 0): {None},
+            (2, 0): {"B3"},
             (3, 0): {"O3"},
             (4, 0): {None},
         })
         before = topology.mark()
         topology.narrow((1, 0), {"B1"})
+        self.assertFalse(topology.status((1, 0), 3).possible)
+        self.assertTrue(topology.underground_status((0, 0), 3, 3).forced)
         self.assert_matches_fresh(topology)
         topology.restore(before)
         self.assertEqual(topology.domains[(1, 0)], frozenset({"B1", "O3"}))
