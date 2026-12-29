@@ -1,0 +1,140 @@
+"""Incrementally maintained Builderment surface-link possibility graph."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable, Mapping
+
+from .reference.builderment.pieces import DIRS, accepts, push_dirs, step
+
+
+@dataclass(frozen=True)
+class LinkStatus:
+    possible: bool
+    forced: bool
+
+
+@dataclass(frozen=True)
+class LinkChange:
+    source: tuple[int, int]
+    direction: int
+    before: LinkStatus
+    after: LinkStatus
+
+
+class IncrementalTopology:
+    """Cache possible/forced directed surface links under monotone domain shrinkage.
+
+    A directed edge p --d--> q is possible if at least one piece in p's
+    current domain pushes in d and at least one piece in q's domain accepts
+    flow moving in d. It is forced if every remaining piece choice at both
+    endpoints supports that link.
+
+    This prototype deliberately covers surface links only. Underground
+    first-exit pairing and external ports are separate relations.
+    """
+
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        domains: Mapping[tuple[int, int], Iterable[str | None]],
+    ):
+        if width < 1 or height < 1:
+            raise ValueError("grid dimensions must be positive")
+        cells = {(x, y) for y in range(height) for x in range(width)}
+        if set(domains) != cells:
+            raise ValueError("domains must be provided for every grid cell exactly once")
+        self.width, self.height = width, height
+        self.domains = {p: frozenset(values) for p, values in domains.items()}
+        if any(not domain for domain in self.domains.values()):
+            raise ValueError("tile domains cannot be empty")
+        self._status: dict[tuple[tuple[int, int], int], LinkStatus] = {}
+        self.recomputations = 0
+        for p in sorted(cells):
+            for direction in range(4):
+                self._recompute(p, direction)
+
+    def _neighbor(self, p: tuple[int, int], direction: int):
+        q = step(p, direction)
+        return q if q in self.domains else None
+
+    def _calculate(self, p: tuple[int, int], direction: int) -> LinkStatus:
+        q = self._neighbor(p, direction)
+        if q is None:
+            return LinkStatus(False, False)
+        source_domain = self.domains[p]
+        target_domain = self.domains[q]
+        source_pushes = [code is not None and direction in push_dirs(code)
+                         for code in source_domain]
+        target_accepts = [code is not None and accepts(code, direction)
+                          for code in target_domain]
+        possible = any(source_pushes) and any(target_accepts)
+        forced = all(source_pushes) and all(target_accepts)
+        return LinkStatus(possible, forced)
+
+    def _recompute(self, p: tuple[int, int], direction: int) -> LinkChange | None:
+        key = (p, direction)
+        before = self._status.get(key, LinkStatus(False, False))
+        after = self._calculate(p, direction)
+        self._status[key] = after
+        self.recomputations += 1
+        return None if before == after else LinkChange(p, direction, before, after)
+
+    def narrow(
+        self,
+        cell: tuple[int, int],
+        allowed: Iterable[str | None],
+    ) -> tuple[LinkChange, ...]:
+        """Shrink one tile domain and update only incident directed edges."""
+        if cell not in self.domains:
+            raise KeyError(cell)
+        new_domain = frozenset(allowed)
+        old_domain = self.domains[cell]
+        if not new_domain:
+            raise ValueError("tile domain cannot be empty")
+        if not new_domain <= old_domain:
+            raise ValueError("domains may only shrink")
+        if new_domain == old_domain:
+            return ()
+        self.domains[cell] = new_domain
+
+        affected = {(cell, d) for d in range(4)}
+        for direction in range(4):
+            q = self._neighbor(cell, direction)
+            if q is not None:
+                affected.add((q, (direction + 2) % 4))
+        changes = []
+        for p, direction in sorted(affected):
+            change = self._recompute(p, direction)
+            if change is not None:
+                changes.append(change)
+        return tuple(changes)
+
+    def status(self, source: tuple[int, int], direction: int) -> LinkStatus:
+        return self._status[(source, direction)]
+
+    def possible_links(self) -> tuple[tuple[tuple[int, int], tuple[int, int], int], ...]:
+        return tuple(
+            (p, self._neighbor(p, d), d)
+            for (p, d), status in sorted(self._status.items())
+            if status.possible and self._neighbor(p, d) is not None
+        )
+
+    def forced_links(self) -> tuple[tuple[tuple[int, int], tuple[int, int], int], ...]:
+        return tuple(
+            (p, self._neighbor(p, d), d)
+            for (p, d), status in sorted(self._status.items())
+            if status.forced and self._neighbor(p, d) is not None
+        )
+
+    def recompute_all(self) -> dict[tuple[tuple[int, int], int], LinkStatus]:
+        """Slow reference implementation for differential tests."""
+        return {
+            (p, d): self._calculate(p, d)
+            for p in sorted(self.domains)
+            for d in range(4)
+        }
+
+    @property
+    def edge_count(self) -> int:
+        return sum(status.possible for status in self._status.values())
