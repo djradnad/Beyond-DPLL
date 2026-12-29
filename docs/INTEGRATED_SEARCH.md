@@ -60,10 +60,20 @@ splitter's exact equal-share behavior.
 
 A separate two-input/two-output fixture gives the second input two possible
 routes: one mixes correctly through the splitter, while the other reaches
-only one output. Both routes pass cell reachability; the aggregate max-flow
-relaxation can exchange commodities and remains optimistic. The exact
-multi-commodity LP rejects the wrong route after branching, while the
-reference checker confirms the surviving layout.
+only one output. Both routes pass cell reachability; aggregate max-flow can
+exchange commodities and remains optimistic. The exact multi-commodity LP
+rejects the wrong route after branching, while the reference checker confirms
+the surviving layout.
+
+On that fixture the integrated search reports:
+- 3 search nodes and 2 branch decisions;
+- 3 aggregate max-flow calls, none rejecting;
+- 3 exact LP-relaxation calls, with 1 rejection;
+- 40 peak LP rows and 348 generated Fourier-Motzkin pairs across those calls;
+- 1 exact leaf check and 1 valid solution.
+
+This is the first end-to-end example where commodity-preserving arithmetic
+pruning does work that aggregate max-flow cannot do.
 
 These are correctness/performance microbenchmarks only. They do not predict
 scaling to the large Builderment instances.
