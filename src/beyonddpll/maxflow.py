@@ -55,8 +55,6 @@ def topology_maxflow(
     surface = topology.possible_links()
     underground = topology.possible_underground_links()
 
-    if total_supply < required:
-        return MaxFlowResult(total_supply, required, False, len(surface), len(underground))
     if required == 0:
         return MaxFlowResult(Fraction(0), Fraction(0), True, len(surface), len(underground))
 
