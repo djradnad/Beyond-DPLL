@@ -63,7 +63,7 @@ This is a hypothesis to test, not an established result.
 
 ## Current status
 
-**Stage 1 — interface-algebra prototype.** The repository now contains explicit finite boundary relations and exact rational affine relations. The latter compose belt/splitter-style flow equations and eliminate internal variables without floating-point arithmetic. These are mathematical building blocks, not yet a Builderment solver; discrete routing and geometry remain unimplemented. Polyhedral projection is exact but can grow exponentially.
+**Stage 2 — exact boundary algebra.** The repository now contains finite behavioral relations, exact rational affine equations, and exact rational polyhedral inequalities with Fourier-Motzkin projection. A belt/equal-splitter fixture composes conservation, non-negativity, and capacity constraints, then eliminates the internal seam flow. These are mathematical building blocks, not yet a Builderment solver; discrete routing and geometry remain unimplemented. Polyhedral projection is exact but can grow exponentially. The first feature branch was merged through PR #1.
 
 ## Naming
 
