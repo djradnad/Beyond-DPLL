@@ -69,6 +69,13 @@ class BuildermentSurfaceFactorGraphTests(unittest.TestCase):
             4, 2, domains, inputs, outputs, rates=rates
         )
         self.assertTrue(result.feasible)
+        print(
+            "multiport surface factor graph:",
+            result.contraction.peak_entries,
+            result.contraction.peak_leaf_branches,
+            result.contraction.peak_arithmetic_variables,
+            result.contraction.peak_polyhedral_rows,
+        )
 
     def test_commodity_mismatch_is_rejected_after_fixing_wrong_route(self):
         layout = {
