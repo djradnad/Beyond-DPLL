@@ -91,6 +91,10 @@ class IncrementalTopology:
             ):
                 raise ValueError(f"invalid Builderment piece code {code!r}")
 
+    def fork(self) -> "IncrementalTopology":
+        """Rebuild an independent cache from the current domains."""
+        return IncrementalTopology(self.width, self.height, self.domains)
+
     def _neighbor(self, p: tuple[int, int], direction: int):
         q = step(p, direction)
         return q if q in self.domains else None
