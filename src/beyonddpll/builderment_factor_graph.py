@@ -43,11 +43,6 @@ def _flow_name(edge: str, commodity: int) -> str:
     return f"flow_{edge}_c{commodity}"
 
 
-def _zero_relation(variables: Sequence[str]) -> PolyhedralRelation:
-    equations = [({name: 1}, 0) for name in variables]
-    return PolyhedralRelation.from_equations(tuple(variables), equations, ())
-
-
 def _tile_factor(
     cell: tuple[int, int],
     domain: Iterable[str | None],
@@ -208,7 +203,11 @@ def build_surface_factor_graph(
     containment_row_limit: int = 128,
 ) -> tuple[SpatialArithmeticFactor, ...]:
     """Build local tile and external-port factors for a surface-only grid."""
-    if isinstance(width, bool) or isinstance(height, bool) or width < 1 or height < 1:
+    if (
+        isinstance(width, bool) or isinstance(height, bool)
+        or not isinstance(width, int) or not isinstance(height, int)
+        or width < 1 or height < 1
+    ):
         raise ValueError("grid dimensions must be positive integers")
     cells = {(x, y) for y in range(height) for x in range(width)}
     if set(domains) != cells:
@@ -237,9 +236,10 @@ def build_surface_factor_graph(
         default = min(Fraction(1), Fraction(nout, ncom))
         rate_values = tuple(default for _ in input_ports)
     else:
-        if any(isinstance(value, (bool, float)) for value in rates):
+        rate_inputs = tuple(rates)
+        if any(isinstance(value, (bool, float)) for value in rate_inputs):
             raise TypeError("rates must be exact integers or rational values")
-        rate_values = tuple(Fraction(value) for value in rates)
+        rate_values = tuple(Fraction(value) for value in rate_inputs)
     if len(rate_values) != ncom or any(value <= 0 for value in rate_values):
         raise ValueError("rates must contain one positive value per input")
 
