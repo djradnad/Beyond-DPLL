@@ -20,8 +20,13 @@ state is impossible.
 ## Why this is still a relaxation
 
 It treats every individually possible link as simultaneously available,
-allows arbitrary splitting among outgoing links, ignores conditional
-correlations between tile choices, and does not enforce non-idle pieces.
+ignores conditional correlations between tile choices, and does not enforce
+non-idle pieces. For a splitter whose tile choice is fixed and which has at
+least one forced internal output, it now enforces equal flow on all forced
+outputs and bounds every optional output by that common share. This is a
+sound relaxation of the rule that each connected output receives the same
+share. It still does not encode the complete discrete subset of connected
+outputs or count external sink ports in the splitter denominator.
 It is therefore an optimistic superset of the actual Builderment flow set.
 An infeasibility proof is safe; feasibility is inconclusive.
 
@@ -34,11 +39,12 @@ capacity and passes. The multi-commodity equations preserve commodity
 identity and prove the state impossible.
 
 The tests include this crossed-demand example, shared capacity across
-commodities, exact rational flows, and disconnected topology.
+commodities, exact rational flows, disconnected topology, and a fixed
+splitter whose undrained branch is detected by forced-output equality.
 
 ## Cost and next step
 
 Fourier-Motzkin can grow exponentially. This is intended as a stronger,
 more expensive propagator after cheap topology and max-flow checks. The next
 optimization is incremental row construction/caching keyed by the topology
-signature, and eventually conditional rows for forced splitter behavior.
+signature, and eventually exact conditional rows for the full splitter output subset, including external ports.
