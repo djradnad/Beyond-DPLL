@@ -100,6 +100,28 @@ class PolyhedralRelationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             relation.project((), strategy="random")
 
+
+    def test_projection_reports_intermediate_growth(self):
+        relation = PolyhedralRelation.from_equations(
+            ("a", "b", "c"),
+            [
+                ({"a": 1, "b": -1}, 0),
+                ({"b": 1, "c": -1}, 0),
+            ],
+            [
+                ({"a": -1}, 0),
+                ({"b": -1}, 0),
+                ({"c": -1}, 0),
+            ],
+        )
+        metrics = {}
+        projected = relation.project((), stats=metrics)
+        self.assertFalse(projected.inconsistent)
+        self.assertEqual(set(metrics["elimination_order"]), {"a", "b", "c"})
+        self.assertEqual(metrics["initial_rows"], len(relation._rows))
+        self.assertGreaterEqual(metrics["peak_rows"], metrics["initial_rows"])
+        self.assertGreaterEqual(metrics["generated_pairs"], 0)
+
     def test_float_coefficients_are_rejected(self):
         with self.assertRaises(TypeError):
             PolyhedralRelation(("x",), [({"x": 0.5}, 1)])
