@@ -208,14 +208,27 @@ def build_surface_factor_graph(
     containment_row_limit: int = 128,
 ) -> tuple[SpatialArithmeticFactor, ...]:
     """Build local tile and external-port factors for a surface-only grid."""
+    if isinstance(width, bool) or isinstance(height, bool) or width < 1 or height < 1:
+        raise ValueError("grid dimensions must be positive integers")
     cells = {(x, y) for y in range(height) for x in range(width)}
     if set(domains) != cells:
         raise ValueError("domains must cover every grid cell exactly once")
     if not input_ports or not output_ports:
         raise ValueError("at least one input and output port are required")
-    if any(cell not in cells or direction not in range(4)
-           for cell, direction in tuple(input_ports) + tuple(output_ports)):
-        raise ValueError("ports must reference grid cells and directions 0..3")
+    directions = ((0, -1), (-1, 0), (0, 1), (1, 0))
+    for cell, direction in tuple(input_ports) + tuple(output_ports):
+        if cell not in cells or direction not in range(4):
+            raise ValueError("ports must reference grid cells and directions 0..3")
+    for cell, direction in input_ports:
+        dx, dy = directions[direction]
+        external = (cell[0] - dx, cell[1] - dy)
+        if external in cells:
+            raise ValueError("input ports must face into the grid from its boundary")
+    for cell, direction in output_ports:
+        dx, dy = directions[direction]
+        external = (cell[0] + dx, cell[1] + dy)
+        if external in cells:
+            raise ValueError("output ports must face out of the grid boundary")
     if containment_row_limit < 1:
         raise ValueError("containment_row_limit must be positive")
 
@@ -224,6 +237,8 @@ def build_surface_factor_graph(
         default = min(Fraction(1), Fraction(nout, ncom))
         rate_values = tuple(default for _ in input_ports)
     else:
+        if any(isinstance(value, (bool, float)) for value in rates):
+            raise TypeError("rates must be exact integers or rational values")
         rate_values = tuple(Fraction(value) for value in rates)
     if len(rate_values) != ncom or any(value <= 0 for value in rate_values):
         raise ValueError("rates must contain one positive value per input")
