@@ -1,0 +1,72 @@
+import unittest
+from fractions import Fraction
+
+from beyonddpll.polyhedral import PolyhedralRelation
+
+
+class PolyhedralRelationTests(unittest.TestCase):
+    def test_fourier_motzkin_projects_lower_bound(self):
+        # x >= 0 and x <= y imply y >= 0 after existentially eliminating x.
+        relation = PolyhedralRelation(("x", "y"), [
+            ({"x": -1}, 0),
+            ({"x": 1, "y": -1}, 0),
+        ])
+        projected = relation.project(("y",))
+        self.assertTrue(projected.accepts({"y": 0}))
+        self.assertTrue(projected.accepts({"y": 9}))
+        self.assertFalse(projected.accepts({"y": -1}))
+
+    def test_one_sided_bounds_disappear_under_projection(self):
+        relation = PolyhedralRelation(("x", "y"), [
+            ({"x": 1, "y": -1}, 0),  # x <= y
+        ])
+        projected = relation.project(("y",))
+        self.assertTrue(projected.accepts({"y": -100}))
+        self.assertTrue(projected.accepts({"y": 100}))
+
+    def test_exact_splitter_flow_with_nonnegative_capacity(self):
+        left = PolyhedralRelation.from_equations(
+            ("west", "seam"),
+            [({"seam": 1, "west": -1}, 0)],
+            [({"west": -1}, 0), ({"seam": -1}, 0)],
+        )
+        right = PolyhedralRelation.from_equations(
+            ("seam", "top", "bottom"),
+            [
+                ({"top": 1, "bottom": -1}, 0),
+                ({"seam": 1, "top": -1, "bottom": -1}, 0),
+            ],
+            [
+                ({"top": -1}, 0), ({"bottom": -1}, 0),
+                ({"top": 1}, 5), ({"bottom": 1}, 5),
+            ],
+        )
+        joined = left.compose(right).project(("west", "top", "bottom"))
+        self.assertTrue(joined.accepts({
+            "west": 10, "top": Fraction(5), "bottom": Fraction(5)
+        }))
+        self.assertFalse(joined.accepts({"west": 10, "top": 4, "bottom": 6}))
+        self.assertFalse(joined.accepts({"west": 10, "top": -1, "bottom": 11}))
+
+    def test_projection_can_prove_zero_from_nonnegativity(self):
+        relation = PolyhedralRelation.from_equations(
+            ("x", "y"),
+            [({"x": 1, "y": 1}, 0)],
+            [({"x": -1}, 0), ({"y": -1}, 0)],
+        )
+        projected = relation.project(("y",))
+        self.assertTrue(projected.accepts({"y": 0}))
+        self.assertFalse(projected.accepts({"y": 1}))
+
+    def test_infeasible_constant_inequality(self):
+        relation = PolyhedralRelation((), [({}, -1)])
+        self.assertTrue(relation.inconsistent)
+        self.assertTrue(relation.project(()).inconsistent)
+
+    def test_float_coefficients_are_rejected(self):
+        with self.assertRaises(TypeError):
+            PolyhedralRelation(("x",), [({"x": 0.5}, 1)])
+
+
+if __name__ == "__main__":
+    unittest.main()

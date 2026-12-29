@@ -56,12 +56,14 @@ This is a hypothesis to test, not an established result.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
+- `src/beyonddpll/polyhedral.py` — exact rational inequalities with Fourier-Motzkin projection.
 - `tests/test_interfaces.py` — finite relation algebra tests.
 - `tests/test_affine.py` — exact affine composition and elimination tests.
+- `tests/test_polyhedral.py` — inequality projection and capacity-aware flow composition tests.
 
 ## Current status
 
-**Stage 1 — interface-algebra prototype.** The repository now contains explicit finite boundary relations and exact rational affine relations. The latter compose belt/splitter-style flow equations and eliminate internal variables without floating-point arithmetic. These are mathematical building blocks, not yet a Builderment solver; inequalities, routing, and geometry remain unimplemented.
+**Stage 1 — interface-algebra prototype.** The repository now contains explicit finite boundary relations and exact rational affine relations. The latter compose belt/splitter-style flow equations and eliminate internal variables without floating-point arithmetic. These are mathematical building blocks, not yet a Builderment solver; discrete routing and geometry remain unimplemented. Polyhedral projection is exact but can grow exponentially.
 
 ## Naming
 
