@@ -8,6 +8,8 @@ from beyonddpll.topology import IncrementalTopology
 from beyonddpll.reference.builderment.check import check
 from beyonddpll.reference.builderment.design import Design
 from beyonddpll.reference.builderment.pieces import accepts, push_dirs
+from beyonddpll.reachability import propagate_active_tiles
+from beyonddpll.topology import IncrementalTopology
 
 
 class TinyBuildermentExhaustiveTests(unittest.TestCase):
@@ -50,6 +52,17 @@ class TinyBuildermentExhaustiveTests(unittest.TestCase):
                 msg=f"factor disagreed with reference on {design.tiles!r}",
             )
             factor_agreements += 1
+
+            domains = {p: {layout.get(p)} for p in cells}
+            topology = IncrementalTopology(width, height, domains)
+            reach = propagate_active_tiles(topology, {(1, 0)}, {(0, 0)})
+            self.assertTrue(
+                reach.feasible,
+                msg=f"reachability pruned a reference-valid layout: {design.tiles!r}",
+            )
+            for cell, code in layout.items():
+                if code is not None:
+                    self.assertIn(cell, reach.active_cells)
 
             domains = {p: {layout.get(p)} for p in cells}
             topology = IncrementalTopology(width, height, domains)
