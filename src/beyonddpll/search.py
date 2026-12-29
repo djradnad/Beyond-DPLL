@@ -43,12 +43,12 @@ def _exact_q(value) -> Fraction:
     return Fraction(value)
 
 
-class TinyBuildermentSearch:
-    """Complete DFS for a fixed tiny grid, with sound necessary-condition pruning.
+class BuildermentSearch:
+    """Complete DFS for a fixed grid with multiple inputs, outputs and commodities.
 
-    The current interface has one input port, one output port, and one
-    commodity. It is intended as an end-to-end correctness harness, not yet
-    the production-scale solver.
+    Each input is a distinct commodity. In mix mode, every output must receive
+    an equal fraction of every input, matching the independent Builderment
+    checker. This remains a small-grid research engine, not a production solver.
     """
 
     def __init__(
@@ -56,25 +56,46 @@ class TinyBuildermentSearch:
         width: int,
         height: int,
         domains: Mapping[tuple[int, int], Iterable[str | None]],
-        input_port: tuple[tuple[int, int], int],
-        output_port: tuple[tuple[int, int], int],
+        input_ports: Iterable[tuple[tuple[int, int], int]],
+        output_ports: Iterable[tuple[tuple[int, int], int]],
         *,
-        rate=1,
+        rates: Iterable[object] | None = None,
     ):
         self.topology = IncrementalTopology(width, height, domains)
-        self.input_port = input_port
-        self.output_port = output_port
-        self.rate = _exact_q(rate)
-        if self.rate <= 0:
-            raise ValueError("rate must be positive")
-        for port in (input_port, output_port):
-            cell, direction = port
-            if cell not in self.topology.domains or direction not in range(4):
+        self.input_ports = tuple(input_ports)
+        self.output_ports = tuple(output_ports)
+        if not self.input_ports or not self.output_ports:
+            raise ValueError("at least one input and one output port are required")
+        for port in self.input_ports + self.output_ports:
+            if (
+                not isinstance(port, tuple) or len(port) != 2
+                or port[0] not in self.topology.domains or port[1] not in range(4)
+            ):
                 raise ValueError("ports must reference a grid cell and direction 0..3")
-        self.source_cell = input_port[0]
-        self.sink_cell = output_port[0]
-        self.sources = {self.source_cell: [self.rate]}
-        self.sinks = {self.sink_cell: [self.rate]}
+        if rates is None:
+            default_rate = min(Fraction(1), Fraction(len(self.output_ports), len(self.input_ports)))
+            self.rates = tuple(default_rate for _ in self.input_ports)
+        else:
+            self.rates = tuple(_exact_q(rate) for rate in rates)
+        if len(self.rates) != len(self.input_ports) or any(rate <= 0 for rate in self.rates):
+            raise ValueError("rates must contain one positive exact value per input")
+
+        self.ncom = len(self.input_ports)
+        self.source_cells = {p for p, _d in self.input_ports}
+        self.sink_cells = {p for p, _d in self.output_ports}
+        self.sources = {p: [Fraction(0)] * self.ncom for p in self.source_cells}
+        for i, (p, _d) in enumerate(self.input_ports):
+            self.sources[p][i] += self.rates[i]
+        self.sinks = {p: [Fraction(0)] * self.ncom for p in self.sink_cells}
+        for p, _d in self.output_ports:
+            for i, rate in enumerate(self.rates):
+                self.sinks[p][i] += rate / len(self.output_ports)
+        self.source_supply = {
+            p: sum(vector, Fraction(0)) for p, vector in self.sources.items()
+        }
+        self.sink_demand = {
+            p: sum(vector, Fraction(0)) for p, vector in self.sinks.items()
+        }
         self._stats: dict[str, int] = {}
         self._seen: set[tuple] = set()
         self._solutions: set[tuple] = set()
@@ -112,14 +133,21 @@ class TinyBuildermentSearch:
         )
 
     def _port_propagate(self) -> bool:
-        for (cell, direction), predicate in (
-            (self.input_port, lambda code, d: accepts(code, d)),
-            (self.output_port, lambda code, d: d in push_dirs(code)),
-        ):
+        for cell, direction in self.input_ports:
             domain = self.topology.domains[cell]
             allowed = {
                 code for code in domain
-                if code is not None and predicate(code, direction)
+                if code is not None and accepts(code, direction)
+            }
+            if not allowed:
+                return False
+            if allowed != domain:
+                self.topology.narrow(cell, allowed)
+        for cell, direction in self.output_ports:
+            domain = self.topology.domains[cell]
+            allowed = {
+                code for code in domain
+                if code is not None and direction in push_dirs(code)
             }
             if not allowed:
                 return False
@@ -172,9 +200,9 @@ class TinyBuildermentSearch:
         try:
             report = check(
                 design,
-                [self.input_port],
-                [self.output_port],
-                rates=[self.rate],
+                list(self.input_ports),
+                list(self.output_ports),
+                rates=list(self.rates),
                 mix=True,
             )
         except ValueError:
@@ -198,7 +226,7 @@ class TinyBuildermentSearch:
                 return
 
             support = propagate_piece_choices(
-                self.topology, {self.source_cell}, {self.sink_cell}
+                self.topology, self.source_cells, self.sink_cells
             )
             self._stats["piece_choices_removed"] += len(support.removed_choices)
             if not support.feasible:
@@ -208,8 +236,8 @@ class TinyBuildermentSearch:
             self._stats["maxflow_calls"] += 1
             maxflow = topology_maxflow(
                 self.topology,
-                {self.source_cell: self.rate},
-                {self.sink_cell: self.rate},
+                self.source_supply,
+                self.sink_demand,
             )
             if not maxflow.feasible:
                 self._stats["maxflow_failures"] += 1
@@ -217,7 +245,7 @@ class TinyBuildermentSearch:
 
             self._stats["lp_calls"] += 1
             lp = topology_flow_relaxation(
-                self.topology, self.sources, self.sinks, ncom=1
+                self.topology, self.sources, self.sinks, ncom=self.ncom
             )
             if not lp.feasible:
                 self._stats["lp_failures"] += 1
@@ -253,3 +281,27 @@ class TinyBuildermentSearch:
         stats = SearchStats(**self._stats)
         solutions = tuple(sorted(self._solutions))
         return SearchResult(solutions, stats)
+
+
+
+class TinyBuildermentSearch(BuildermentSearch):
+    """Backward-compatible one-input/one-output search convenience wrapper."""
+
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        domains: Mapping[tuple[int, int], Iterable[str | None]],
+        input_port: tuple[tuple[int, int], int],
+        output_port: tuple[tuple[int, int], int],
+        *,
+        rate=1,
+    ):
+        super().__init__(
+            width,
+            height,
+            domains,
+            [input_port],
+            [output_port],
+            rates=[rate],
+        )
