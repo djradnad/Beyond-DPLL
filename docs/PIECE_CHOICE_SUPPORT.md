@@ -16,13 +16,14 @@ Builderment piece must carry positive flow; any positive-flow piece must lie
 on some source-to-sink route. The possible-link graph over-approximates
 compatible layouts, so failure even in that graph proves lack of support.
 
-## Current cost
+## Reversible implementation
 
-The prototype rebuilds the topology for every tested piece value. This is
-intentionally conservative and simple, but expensive. It is a test oracle
-for a later reversible-trail implementation that can temporarily force a
-domain value, update only affected surface/tunnel edges, and restore the
-previous state.
+Candidate values are now tested by marking the topology trail, narrowing the
+cell to one value, checking reachability against the incrementally updated
+surface/tunnel graph, and restoring the mark. Only edges incident to the
+temporary domain change are recomputed; no full topology rebuild is needed.
+The result reports the number of temporary restrictions and edge
+recomputations so this can be compared against a future full search.
 
 ## Tests
 
