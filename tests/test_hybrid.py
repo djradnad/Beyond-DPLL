@@ -48,16 +48,39 @@ class HybridRelationTests(unittest.TestCase):
         self.assertEqual(relation.reduction.duplicate_removed, 1)
         self.assertEqual(relation.reduction.inconsistent_removed, 1)
 
-    def test_conservative_constraint_subset_subsumption(self):
-        broad = PolyhedralRelation(("x", "y"), [({"x": 1}, 1)])
+    def test_constraint_implication_prunes_different_polyhedra(self):
+        broad = PolyhedralRelation(("x", "y"), [({"x": 1, "y": 1}, 3)])
         narrow = PolyhedralRelation(("x", "y"), [
             ({"x": 1}, 1), ({"y": 1}, 2)
         ])
         relation = HybridRelation(("x", "y"), (broad, narrow))
         self.assertEqual(len(relation.branches), 1)
         self.assertEqual(relation.reduction.subsumed_removed, 1)
-        self.assertTrue(relation.accepts({"x": 0, "y": 100}))
-        self.assertFalse(relation.accepts({"x": 2, "y": 0}))
+        self.assertTrue(relation.accepts({"x": 1, "y": 2}))
+        self.assertFalse(relation.accepts({"x": 2, "y": 2}))
+
+    def test_containment_respects_strict_boundary(self):
+        broad = PolyhedralRelation(("x",), [({"x": 1}, 0)])
+        narrow = PolyhedralRelation(("x",), [
+            ({"x": 1}, 0), ({"x": -1}, 0)
+        ])
+        relation = HybridRelation(("x",), (broad, narrow))
+        self.assertEqual(len(relation.branches), 1)
+        self.assertTrue(relation.accepts({"x": 0}))
+
+    def test_noncontainment_is_not_pruned(self):
+        broad = PolyhedralRelation(("x",), [({"x": 1}, 0)])
+        wider = PolyhedralRelation(("x",), [({"x": 1}, 1)])
+        relation = HybridRelation(("x",), (broad, wider))
+        self.assertEqual(len(relation.branches), 2)
+        self.assertTrue(relation.accepts({"x": 0}))
+        self.assertTrue(relation.accepts({"x": 1}))
+
+    def test_budget_exhaustion_declines_to_prune(self):
+        broad = PolyhedralRelation(("x",), [({"x": 1}, 0)])
+        narrow = PolyhedralRelation(("x",), [({"x": 1}, -1)])
+        relation = HybridRelation(("x",), (broad, narrow), containment_row_limit=1)
+        self.assertEqual(len(relation.branches), 2)
 
     def test_schema_mismatch_is_rejected(self):
         with self.assertRaises(ValueError):
