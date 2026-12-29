@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import prod
+import json
 from typing import Iterable, Sequence
 
 from .geometry import SpatialArithmeticFactor
@@ -48,7 +49,7 @@ def min_fill_order(
         raise ValueError(f"unknown discrete variables: {sorted(candidates - known)}")
 
     graph: dict[tuple[str, str], set[tuple[str, str]]] = {}
-    domain_sizes: dict[str, int] = {}
+    domain_values: dict[str, set[str]] = {}
     for factor in factors:
         scope = [("d", v) for v in factor.discrete] + [
             ("a", v) for v in factor.arithmetic
@@ -60,10 +61,11 @@ def min_fill_order(
                 graph[left].add(right)
                 graph[right].add(left)
         for i, variable in enumerate(factor.discrete):
-            values = {_value for _value in (
-                assignment[i] for assignment in factor.assignments
-            )}
-            domain_sizes[variable] = max(domain_sizes.get(variable, 1), len(values), 1)
+            values = domain_values.setdefault(variable, set())
+            values.update(
+                json_value_key(assignment[i]) for assignment in factor.assignments
+            )
+    domain_sizes = {name: max(1, len(values)) for name, values in domain_values.items()}
 
     remaining = {("d", v) for v in candidates}
     order: list[str] = []
@@ -106,6 +108,11 @@ def min_fill_order(
         order.append(chosen[1])
 
     return ContractionPlan(tuple(order), total_fill, bucket_product)
+
+
+def json_value_key(value: object) -> str:
+    """Stable key for the scalar discrete values accepted by spatial factors."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def name_in_factor(variable: str, factor: SpatialArithmeticFactor) -> bool:
