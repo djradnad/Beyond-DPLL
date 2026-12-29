@@ -46,13 +46,24 @@ class IncrementalTopology:
             raise ValueError("domains must be provided for every grid cell exactly once")
         self.width, self.height = width, height
         self.domains = {p: frozenset(values) for p, values in domains.items()}
-        if any(not domain for domain in self.domains.values()):
-            raise ValueError("tile domains cannot be empty")
+        for domain in self.domains.values():
+            self._validate_domain(domain)
         self._status: dict[tuple[tuple[int, int], int], LinkStatus] = {}
         self.recomputations = 0
         for p in sorted(cells):
             for direction in range(4):
                 self._recompute(p, direction)
+
+    @staticmethod
+    def _validate_domain(domain: frozenset[str | None]) -> None:
+        if not domain:
+            raise ValueError("tile domains cannot be empty")
+        for code in domain:
+            if code is not None and (
+                not isinstance(code, str) or len(code) != 2
+                or code[0] not in "BSIO" or code[1] not in "0123"
+            ):
+                raise ValueError(f"invalid Builderment piece code {code!r}")
 
     def _neighbor(self, p: tuple[int, int], direction: int):
         q = step(p, direction)
@@ -90,8 +101,7 @@ class IncrementalTopology:
             raise KeyError(cell)
         new_domain = frozenset(allowed)
         old_domain = self.domains[cell]
-        if not new_domain:
-            raise ValueError("tile domain cannot be empty")
+        self._validate_domain(new_domain)
         if not new_domain <= old_domain:
             raise ValueError("domains may only shrink")
         if new_domain == old_domain:
