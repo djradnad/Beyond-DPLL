@@ -98,7 +98,8 @@ class IncrementalTopologyTests(unittest.TestCase):
         }
         domains = {p: {code} for p, code in layout.items()}
         cache = IncrementalTopology(5, 1, domains)
-        expected = {(p, q, int(layout[p][1])) for p, q, kind in Design(layout).links()
+        design = Design({p: code for p, code in layout.items() if code is not None})
+        expected = {(p, q, int(layout[p][1])) for p, q, kind in design.links()
                     if kind == "ug"}
         self.assertEqual(set(cache.possible_underground_links()), expected)
         self.assertEqual(set(cache.forced_underground_links()), expected)
