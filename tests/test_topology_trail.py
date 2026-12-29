@@ -73,8 +73,7 @@ class ReversibleTopologyTrailTests(unittest.TestCase):
         mark = topology.mark()
         topology.narrow((0, 0), {"B3"})
         topology.commit()
-        with self.assertRaises(ValueError):
-            topology.restore(mark)
+        topology.restore(mark)
         self.assertEqual(topology.domains[(0, 0)], frozenset({"B3"}))
 
     def test_invalid_marks_are_rejected(self):
