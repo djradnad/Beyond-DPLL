@@ -40,8 +40,8 @@ def propagate_piece_choices(
 ) -> PieceSupportResult:
     """Remove piece values that cannot participate in any possible route.
 
-    For each nonempty tile value, temporarily force that value in an
-    independent topology snapshot. If the cell then lies on no possible
+    For each nonempty tile value, temporarily force that value using a
+    reversible topology checkpoint. If the cell then lies on no possible
     source-to-sink path, that piece value cannot be used in any valid layout
     and is removed. The possible-link graph is an over-approximation, so
     absence of a path is a sound proof.
