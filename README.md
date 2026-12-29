@@ -97,7 +97,8 @@ This is a hypothesis to test, not an established result.
 - `tests/test_maxflow.py` — capacity, tunnel, rational-flow, and safe-relaxation tests.
 - `tests/test_relaxation.py` — multi-commodity conservation, shared capacity, and crossed-demand tests.
 - `tests/test_reachability.py` — dead-cell, cycle, and tunnel-supported reachability tests.
-- `tests/test_piece_support.py` — per-value support filtering and tunnel-choice tests.
+- `tests/test_piece_support.py` — per-value support filtering, reversible trial counts, and tunnel-choice tests.
+- `tests/test_topology_trail.py` — nested mark/restore and cache differential tests.
 
 ## Current status
 
