@@ -1,4 +1,4 @@
-"""Incrementally maintained Builderment surface-link possibility graph."""
+"""Incrementally maintained Builderment surface and underground topology."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -38,8 +38,11 @@ class IncrementalTopology:
     flow moving in d. It is forced if every remaining piece choice at both
     endpoints supports that link.
 
-    This prototype deliberately covers surface links only. Underground
-    first-exit pairing and external ports are separate relations.
+    Underground candidates use the game's first same-direction exit within
+    UG_REACH. A candidate remains possible when every intermediate tile has
+    at least one choice that is not that matching exit; it is forced only
+    when the entrance and exit are fixed and no intermediate domain contains
+    an earlier matching exit. External ports are separate.
     """
 
     def __init__(
@@ -232,6 +235,10 @@ class IncrementalTopology:
             for p in sorted(self.domains)
             for d in range(4)
         }
+
+    @property
+    def underground_candidate_count(self) -> int:
+        return len(self._ug_status)
 
     @property
     def edge_count(self) -> int:
