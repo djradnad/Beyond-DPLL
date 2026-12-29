@@ -14,6 +14,9 @@ class IncrementalTopologyTests(unittest.TestCase):
         for p in cache.domains:
             for direction in range(4):
                 self.assertEqual(cache.status(p, direction), expected[(p, direction)])
+        expected_ug = cache.recompute_all_underground()
+        for key, status in expected_ug.items():
+            self.assertEqual(cache.underground_status(*key), status)
 
     def test_possible_and_forced_are_distinct(self):
         domains = {
@@ -53,6 +56,8 @@ class IncrementalTopologyTests(unittest.TestCase):
 
         full_scan_cost = 4 * width * height * 101
         self.assertLess(cache.recomputations, full_scan_cost)
+        full_ug_scan_cost = cache.underground_candidate_count * 101
+        self.assertLess(cache.underground_recomputations, full_ug_scan_cost)
 
     def test_singleton_domains_match_reference_design_links(self):
         layout = {
@@ -65,17 +70,66 @@ class IncrementalTopologyTests(unittest.TestCase):
         }
         domains = {p: {code} for p, code in layout.items()}
         cache = IncrementalTopology(3, 2, domains)
-        expected = {
-            (p, q, direction)
-            for p, q, kind in Design(layout).links()
-            if kind == "push"
-            for direction in range(4)
-            if (p[0] + ((0, -1, 0, 1)[direction]),
-                p[1] + ((-1, 0, 1, 0)[direction])) == q
+        reference_links = Design(layout).links()
+        expected_surface = set()
+        expected_underground = set()
+        for p, q, kind in reference_links:
+            if kind == "push":
+                direction = next(
+                    d for d, delta in enumerate(((0, -1), (-1, 0), (0, 1), (1, 0)))
+                    if (p[0] + delta[0], p[1] + delta[1]) == q
+                )
+                expected_surface.add((p, q, direction))
+            else:
+                expected_underground.add((p, q, int(layout[p][1])))
+        self.assertEqual(set(cache.possible_links()), expected_surface)
+        self.assertEqual(set(cache.forced_links()), expected_surface)
+        self.assertEqual(set(cache.possible_underground_links()), expected_underground)
+        self.assertEqual(set(cache.forced_underground_links()), expected_underground)
+
+
+    def test_underground_first_exit_matches_reference(self):
+        layout = {
+            (0, 0): "I3",
+            (1, 0): "B1",
+            (2, 0): "O3",
+            (3, 0): None,
+            (4, 0): "O3",
         }
-        actual = set(cache.possible_links())
-        self.assertEqual(actual, expected)
-        self.assertEqual(set(cache.forced_links()), expected)
+        domains = {p: {code} for p, code in layout.items()}
+        cache = IncrementalTopology(5, 1, domains)
+        expected = {(p, q, int(layout[p][1])) for p, q, kind in Design(layout).links()
+                    if kind == "ug"}
+        self.assertEqual(set(cache.possible_underground_links()), expected)
+        self.assertEqual(set(cache.forced_underground_links()), expected)
+        self.assertEqual(expected, {((0, 0), (2, 0), 3)})
+
+    def test_possible_tunnel_link_becomes_forced_after_blocker_narrowing(self):
+        domains = {
+            (0, 0): {"I3"},
+            (1, 0): {"O3", "B1"},
+            (2, 0): {None},
+            (3, 0): {"O3"},
+        }
+        cache = IncrementalTopology(4, 1, domains)
+        status = cache.underground_status((0, 0), 3, 3)
+        self.assertTrue(status.possible)
+        self.assertFalse(status.forced)
+        cache.narrow((1, 0), {"B1"})
+        status = cache.underground_status((0, 0), 3, 3)
+        self.assertTrue(status.possible)
+        self.assertTrue(status.forced)
+
+    def test_forced_intermediate_exit_blocks_longer_tunnel(self):
+        domains = {
+            (0, 0): {"I3"},
+            (1, 0): {"O3"},
+            (2, 0): {None},
+            (3, 0): {"O3"},
+        }
+        cache = IncrementalTopology(4, 1, domains)
+        self.assertFalse(cache.underground_status((0, 0), 3, 3).possible)
+        self.assertTrue(cache.underground_status((0, 0), 3, 1).forced)
 
     def test_domain_expansion_and_empty_domains_are_rejected(self):
         cache = IncrementalTopology(1, 1, {(0, 0): {"B3"}})
