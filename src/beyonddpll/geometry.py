@@ -143,8 +143,8 @@ class SpatialArithmeticFactor:
                 groups[projected_key] = (projected_values, prior[1].union(relation))
         return SpatialArithmeticFactor(
             keep, self.arithmetic,
-            ({v: values[i] for i, v in enumerate(keep)}, relation)
-            for values, relation in groups.values()
+            (({v: values[i] for i, v in enumerate(keep)}, relation)
+             for values, relation in groups.values())
         )
 
     def eliminate_arithmetic(self, keep: Sequence[str]) -> "SpatialArithmeticFactor":
@@ -154,6 +154,6 @@ class SpatialArithmeticFactor:
             raise ValueError("projection must name unique arithmetic variables in the factor")
         return SpatialArithmeticFactor(
             self.discrete, retained,
-            ({v: values[i] for i, v in enumerate(self.discrete)}, relation.project(retained))
-            for values, relation in self._entries.values()
+            (({v: values[i] for i, v in enumerate(self.discrete)}, relation.project(retained))
+             for values, relation in self._entries.values())
         )
