@@ -46,6 +46,21 @@ alternatives would introduce `f = 1`, a behavior that neither alternative
 allows. Therefore discrete elimination must preserve a union or an exactly
 equivalent nonconvex representation.
 
+## Witness and enumeration caveat
+
+The current factor stores semantic relations, not a provenance DAG. When
+discrete indices are eliminated, the identity of the concrete geometric
+choice is not retained. Likewise, arithmetic subsumption preserves the
+represented flow set but may remove a branch's separate geometric witness.
+
+This is safe for existential feasibility when all future constraints and
+objectives depend only on the retained interface. It is **not** sufficient
+for enumerating every distinct physical layout, counting layouts, or
+optimizing an objective that distinguishes internal constructions. Those
+modes need provenance (or multiplicity/cost annotations) attached to each
+compressed semantic state. We must keep semantic deduplication separate from
+the ability to reconstruct or enumerate witnesses.
+
 ## Current limitations
 
 - Discrete domains are represented by values observed in entries, not by a
