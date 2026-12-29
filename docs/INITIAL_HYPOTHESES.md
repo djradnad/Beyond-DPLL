@@ -70,3 +70,20 @@ For every hypothesis, report:
 - SAT/UNSAT/unknown status;
 - states/nodes explored, memory, runtime, and verifier result;
 - counterexamples and failed variants.
+
+
+## H8 — Geometry-indexed arithmetic tensor contraction
+
+**Claim to test:** A mixed representation with discrete geometric/topological tensor indices and exact rational-relation entries can compose Builderment regions while preserving their complete completion behavior. Eliminating internal discrete indices must retain a union of alternatives; eliminating internal arithmetic variables must be exact over the rationals.
+
+**Experiment:** On tiny fully specified instances, compare direct enumeration with factor/tensor contraction and require identical sets of externally observable completions. Explicitly test non-convex unions, cycles, tunnels, and Builderment splitter semantics.
+
+**Failure mode:** factor entries omit cross-region obligations; relation unions or polyhedral projections grow too quickly; contraction orders create large intermediate states; or the proposed tensor formalism is no more compact than established factor-graph/CP/SMT representations.
+
+## H9 — Geometry-aware contraction order reduces intermediate complexity
+
+**Claim to test:** An elimination controller that accounts for spatial geometry, long-range routing edges, discrete branching, and arithmetic facet growth can outperform generic min-fill or fixed sweeps on Builderment instances.
+
+**Experiment:** Compare fixed spatial sweeps, graph separators, min-fill, and cost-aware orders on identical instances. Measure peak live boundary width, number of discrete alternatives, polyhedral facets, memory, runtime, and proof completion.
+
+**Failure mode:** estimating contraction cost is itself expensive or inaccurate, or geometry-aware ordering does not reduce peak intermediate size.
