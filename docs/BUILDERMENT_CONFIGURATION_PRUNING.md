@@ -32,23 +32,48 @@ as historical workload observations, not a current benchmark.
 This distinction matters: a pile should not be treated as a semantic
 configuration class unless its construction proves that property.
 
-A more specific read-only inspection of `tools/longrun/woabj/woabj.cpp` and
-`tools/longrun/woabj/collect.py` found a W17 experiment with 512 parts:
-`--fshard k/512 --fshardlayer 6`. The expansion loop assigns source states
-from that forward layer by their index modulo 512. The source comment says
-the union of shards covers every layout and that states reachable from several
-parts are joined in each part. Thus these 512 parts are not 512 disjoint flow
-families; they are a workload partition over forward-layer source states, with
-possible overlap in downstream reachable states and join work. The same
-implementation's `--batch` option breaks the last forward layer into bounded
-batches for indexed joining; it is also a memory/work scheduling control.
+A more specific read-only inspection of `tools/longrun/woabj/woabj.cpp`
+and `tools/longrun/woabj/collect.py` separates two experiments that must not
+be conflated:
 
-The W17 collector records expected forward-layer counts of
-6, 62, 531, 4,830, 51,440, and 594,415. That last count differs from the
-historical 602,418 six-column count above. I therefore have not assumed they
-refer to the same exact run. Matching the original command and logs is a
-necessary next step before attributing the 602,418 count to this W17 sharding
-scheme.
+- **W17 (width 17):** the collector expects all 512 parts of
+  `--fshard k/512 --fshardlayer 6` (with a documented re-split to 4096 where
+  needed). The six forward-layer counts are 6, 62, 531, 4,830, 51,440, and
+  594,415. This is the documented full 512-part coverage experiment.
+- **W18 (width 18):** the collector separately defines one control command:
+  `mitm 3 3 18 4 6 --mirror --batch 2000000 --fshard 405/512 --fshardlayer 6 --time 18000 --recheck 1000 --maxhits 50`.
+  It expects a W18 result header and the same forward-layer count check. This
+  is a single shard (405 of 512), not evidence that all 512 W18 shards were
+  completed.
+
+The W18 hit artifact `tools/longrun/woabj/woabk_hits_W18_p405.txt` contains
+two candidate grids from that 405/512 shard. The collector requires each
+candidate to pass exact checking before calling the control a pass; the
+standalone hit file alone does not establish that verdict. The source comment
+for `--fshard` says the union over all shard indices covers every layout,
+while states reachable from multiple parts are joined in each part. Thus the
+shards partition forward-layer source states, not disjoint semantic flow
+families, and downstream reachability/join work may overlap. The
+`--batch` option separately chunks the final forward layer for indexed
+joining; it is a memory/work scheduling control.
+
+The previously discussed 602,418 six-column partial-configuration count is
+not identified by these source artifacts as either the W17 count or the W18
+count. The committed W17 collector expects 594,415 at forward layer 6. The
+difference must remain unresolved until the exact run command/log and the
+definition of "merged six-column configuration" are matched. The user's
+recollection that the 1/512 observation came from the newer W18 balancer
+solve is plausible and now the leading hypothesis, but the available
+repository artifacts document only the W18 405/512 control—not a full W18
+512-shard campaign.
+
+A storage/logistic-building change may have altered the generated
+configurations or model constraints. The inspected W18 hit grids use the
+woabk tile alphabet `B0..B3`, `S0..S3`, `I1/O1`, and `I3/O3`; the
+available files do not yet establish how the newly added storage building
+was represented in the corresponding solve. Do not attribute the W18
+configuration counts to a storage-specific effect until its encoding and
+the exact solve artifacts are located.
 
 ## Candidate pruning layers
 
