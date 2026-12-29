@@ -45,8 +45,8 @@ class InterfaceRelation:
                 value = row[column]
                 key = _stable_value(value)
                 for prior in seen.values():
-                    if prior == value and type(prior) is not type(value):
-                        raise ValueError("a boundary column cannot mix equal values of different types")
+                    if prior == value and _stable_value(prior) != key:
+                        raise ValueError("equal boundary values must have one canonical JSON representation")
                 seen[key] = value
         object.__setattr__(self, "ports", names)
         object.__setattr__(self, "rows", frozenset(row_values))
