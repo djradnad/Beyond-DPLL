@@ -1,9 +1,9 @@
 """Discrete variable elimination and a weighted min-fill contraction planner."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from math import prod
-import json
 from typing import Iterable, Sequence
 
 from .geometry import SpatialArithmeticFactor
@@ -37,8 +37,8 @@ def min_fill_order(
 
     The primal graph includes both discrete and arithmetic variables: two
     discrete choices that meet through a shared flow variable are therefore
-    not treated as independent. Discrete-domain cardinalities and current
-    factor table sizes break ties. This is a heuristic cost model, not a
+    not treated as independent. Discrete-domain cardinalities and original
+    bucket factor table/leaf estimates break ties. This is a heuristic cost model, not a
     complexity guarantee.
     """
     candidates = set(variables) if variables is not None else {
@@ -63,7 +63,7 @@ def min_fill_order(
         for i, variable in enumerate(factor.discrete):
             values = domain_values.setdefault(variable, set())
             values.update(
-                json_value_key(assignment[i]) for assignment in factor.assignments
+                _json_value_key(assignment[i]) for assignment in factor.assignments
             )
     domain_sizes = {name: max(1, len(values)) for name, values in domain_values.items()}
 
@@ -110,7 +110,7 @@ def min_fill_order(
     return ContractionPlan(tuple(order), total_fill, bucket_product)
 
 
-def json_value_key(value: object) -> str:
+def _json_value_key(value: object) -> str:
     """Stable key for the scalar discrete values accepted by spatial factors."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
