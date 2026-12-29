@@ -77,10 +77,32 @@ class HybridRelationTests(unittest.TestCase):
         self.assertTrue(relation.accepts({"x": 1}))
 
     def test_budget_exhaustion_declines_to_prune(self):
-        broad = PolyhedralRelation(("x",), [({"x": 1}, 0)])
-        narrow = PolyhedralRelation(("x",), [({"x": 1}, -1)])
-        relation = HybridRelation(("x",), (broad, narrow), containment_row_limit=1)
+        broad = PolyhedralRelation(("x", "y", "z"), [
+            ({"x": 1, "y": 1, "z": 1}, 3)
+        ])
+        narrow = PolyhedralRelation(("x", "y", "z"), [
+            ({"x": 1}, 1), ({"y": 1}, 1), ({"z": 1}, 1)
+        ])
+        relation = HybridRelation(
+            ("x", "y", "z"), (broad, narrow), containment_row_limit=1
+        )
         self.assertEqual(len(relation.branches), 2)
+
+    def test_equivalent_regions_keep_one_representative(self):
+        square = PolyhedralRelation(("x", "y"), [
+            ({"x": 1}, 1), ({"x": -1}, 1),
+            ({"y": 1}, 1), ({"y": -1}, 1),
+        ])
+        same_square_with_redundant_row = PolyhedralRelation(("x", "y"), [
+            ({"x": 1}, 1), ({"x": -1}, 1),
+            ({"y": 1}, 1), ({"y": -1}, 1),
+            ({"x": 1, "y": 1}, 2),
+        ])
+        relation = HybridRelation(
+            ("x", "y"), (square, same_square_with_redundant_row)
+        )
+        self.assertEqual(len(relation.branches), 1)
+        self.assertTrue(relation.accepts({"x": 1, "y": 1}))
 
     def test_schema_mismatch_is_rejected(self):
         with self.assertRaises(ValueError):
