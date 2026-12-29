@@ -153,12 +153,14 @@ class MultiCommodityRelaxationTests(unittest.TestCase):
             (2, 0): [Fraction(1, 4), Fraction(1, 4)],
         }
         result = topology_flow_relaxation(topology, sources, sinks, ncom=2)
-        input_stats, min_stats = {}, {}
+        input_stats, min_stats, fill_stats = {}, {}, {}
         input_projection = result.relation.project((), strategy="input", stats=input_stats)
         min_projection = result.relation.project((), strategy="min-product", stats=min_stats)
+        fill_projection = result.relation.project((), strategy="min-fill", stats=fill_stats)
         self.assertEqual(input_projection.signature, min_projection.signature)
+        self.assertEqual(input_projection.signature, fill_projection.signature)
         self.assertEqual(input_projection.inconsistent, result.projected.inconsistent)
-        print("arithmetic projection metrics:", input_stats, min_stats)
+        print("arithmetic projection metrics:", input_stats, min_stats, fill_stats)
 
     def test_float_flows_are_rejected(self):
         topology = IncrementalTopology(1, 1, {(0, 0): {"B3"}})
