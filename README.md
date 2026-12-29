@@ -60,17 +60,22 @@ This is a hypothesis to test, not an established result.
 - `docs/BUILDERMENT_MODEL.md` — domain semantics and modeling boundaries.
 - `docs/INITIAL_HYPOTHESES.md` — falsifiable architectural hypotheses.
 - `docs/ARITHMETIC_TENSOR_GEOMETRY.md` — candidate mathematical foundation and validation plan.
+- `docs/BUILDERMENT_BASELINE.md` — read-only survey of the existing solver portfolio and historical race data.
+- `docs/SPATIAL_ARITHMETIC_FACTORS.md` — executable mixed discrete/arithmetic factor prototype.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
 - `src/beyonddpll/polyhedral.py` — exact rational inequalities with Fourier-Motzkin projection.
+- `src/beyonddpll/hybrid.py` — exact finite unions of polyhedra with conservative containment pruning.
+- `src/beyonddpll/geometry.py` — finite geometry-indexed factors with exact arithmetic leaves.
 - `tests/test_interfaces.py` — finite relation algebra tests.
 - `tests/test_affine.py` — exact affine composition and elimination tests.
 - `tests/test_polyhedral.py` — inequality projection and capacity-aware flow composition tests.
+- `tests/test_hybrid.py` and `tests/test_geometry.py` — nonconvex union, strict containment, and mixed-factor algebra tests.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations, and exact rational polyhedral inequalities with Fourier-Motzkin projection. A belt/equal-splitter fixture composes conservation, non-negativity, and capacity constraints, then eliminates the internal seam flow. These are mathematical building blocks, not yet a Builderment solver; discrete routing and geometry remain unimplemented. Polyhedral projection is exact but can grow exponentially. The first feature branch was merged through PR #1.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations, exact rational polyhedra, finite unions of polyhedra with strict-Fourier-Motzkin containment checks, and a geometry-indexed mixed discrete/arithmetic factor prototype. These are algebraic building blocks, not yet a Builderment solver. The mixed factor is still an explicit table and its composition can grow exponentially. The first boundary algebra and disjunctive-flow prototypes have been merged; the spatial/arithmetic factor prototype is under test in PR #3.
 
 ## Naming
 
