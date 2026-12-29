@@ -72,6 +72,7 @@ This is a hypothesis to test, not an established result.
 - `docs/REACHABILITY_PROPAGATION.md` — cell-level source-to-sink pruning.
 - `docs/PIECE_CHOICE_SUPPORT.md` — per-piece forced-choice reachability filtering.
 - `docs/REVERSIBLE_TOPOLOGY_TRAIL.md` — reversible domain checkpoints and incremental edge restoration.
+- `docs/INTEGRATED_SEARCH.md` — first end-to-end tiny-grid Builderment search.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
 - `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
@@ -86,6 +87,7 @@ This is a hypothesis to test, not an established result.
 - `src/beyonddpll/relaxation.py` — exact rational multi-commodity flow relaxation over possible links.
 - `src/beyonddpll/reachability.py` — sound removal of cells outside all possible source-to-sink paths.
 - `src/beyonddpll/piece_support.py` — remove piece values that cannot lie on any source-to-sink path.
+- `src/beyonddpll/search.py` — integrated reversible DFS with reachability, max-flow, rational LP relaxation, memoization, and exact leaf checking.
 - `tests/test_interfaces.py` — finite relation algebra tests.
 - `tests/test_affine.py` — exact affine composition and elimination tests.
 - `tests/test_polyhedral.py` — inequality projection and capacity-aware flow composition tests.
@@ -99,10 +101,11 @@ This is a hypothesis to test, not an established result.
 - `tests/test_reachability.py` — dead-cell, cycle, and tunnel-supported reachability tests.
 - `tests/test_piece_support.py` — per-value support filtering, reversible trial counts, and tunnel-choice tests.
 - `tests/test_topology_trail.py` — nested mark/restore and cache differential tests.
+- `tests/test_search.py` — end-to-end solution-set equality against naive exhaustive enumeration.
 
 ## Current status
 
-**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. Historical race counters also quantify repeated LP and interval-bound work. An incremental surface-and-underground topology cache now maintains possible and forced links under domain shrinkage, including first-exit tunnel semantics. An exact aggregate max-flow relaxation consumes that cache and safely rejects states whose optimistic capacity is insufficient. A stronger exact multi-commodity LP relaxation preserves commodity identity and can prove contradictions that aggregate max-flow misses. Source-to-sink reachability forces cells outside every possible route to empty, and a slower forced-choice filter removes unsupported piece orientations. The latter now uses reversible topology checkpoints, so trial assignments update and restore only incident surface/tunnel edges. This is still not a full Builderment solver: external port/machine connectors, provenance for distinct-layout enumeration, and end-to-end search remain to be built.
+**Stage 2 — exact boundary algebra; tensor architecture under formalization.** The repository now contains finite behavioral relations, exact rational affine equations and polyhedra, disjunctive arithmetic relations, geometry-indexed mixed factors, and min-fill discrete contraction. It now also carries a pinned read-only snapshot of the Builderment piece rules and exact flow checker, with local splitter factors tested against that reference. The fixed-layout flow composer now combines per-tile conservation and capacity relations across shared links, checks steady-state nonsingularity, and projects to exact sink flows. Historical race counters also quantify repeated LP and interval-bound work. An incremental surface-and-underground topology cache now maintains possible and forced links under domain shrinkage, including first-exit tunnel semantics. An exact aggregate max-flow relaxation consumes that cache and safely rejects states whose optimistic capacity is insufficient. A stronger exact multi-commodity LP relaxation preserves commodity identity and can prove contradictions that aggregate max-flow misses. Source-to-sink reachability forces cells outside every possible route to empty, and a slower forced-choice filter removes unsupported piece orientations. The latter now uses reversible topology checkpoints, so trial assignments update and restore only incident surface/tunnel edges. The first integrated tiny-grid search now combines these propagators with reversible branching and matches a naive exhaustive reference search on its 2×2 test problem. It is still not a full Builderment solver: larger benchmark families, multiple ports/commodities, machine connectors, provenance for exhaustive layout enumeration, and generalized conflict learning remain to be built.
 
 ## Naming
 
