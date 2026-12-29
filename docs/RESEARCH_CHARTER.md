@@ -92,3 +92,18 @@ cycle with free circulation. These validate the algebraic mechanics only;
 non-negativity, capacities, routing, and physical geometry are still outside
 the affine model. Unit tests and a CI workflow have been committed, but no
 GitHub Actions run is currently visible, so remote CI success is not claimed.
+
+
+## Implementation checkpoint — 2026-12-29 (polyhedral interfaces)
+
+The exact polyhedral relation prototype has been merged to main through PR #1.
+It represents rational linear inequalities, composes regions by identifying
+shared boundary variables, and projects internal variables with
+Fourier-Motzkin elimination. The accompanying fixture checks a straight belt
+joined to an equal splitter with nonnegative flows and output capacities.
+
+The projection is mathematically exact over the rationals, but its inequality
+count can grow exponentially. This is suitable for tiny correctness fixtures
+and research experiments, not yet a scalable flow engine. The next milestone
+is to connect the algebraic relations to discrete port/routing states and to
+test whether a proposed boundary signature really preserves every completion.
