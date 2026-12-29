@@ -13,7 +13,7 @@ from itertools import product
 from typing import Iterable, Mapping, Sequence
 
 from .builderment_factors import piece_flow_relation
-from .contraction import ContractionResult, contract_discrete
+from .contraction import ContractionResult, contract_mixed
 from .geometry import SpatialArithmeticFactor
 from .hybrid import HybridRelation
 from .polyhedral import PolyhedralRelation
@@ -324,7 +324,7 @@ def solve_surface_factor_graph(
         width, height, domains, input_ports, output_ports,
         rates=rates, containment_row_limit=containment_row_limit,
     )
-    contraction = contract_discrete(factors)
+    contraction = contract_mixed(factors)
     if contraction.factor.entry_count:
         arithmetic_free = contraction.factor.eliminate_arithmetic(())
         relation = arithmetic_free.relation_for({})
