@@ -30,12 +30,25 @@ families, and only 2 of the 512 had been searched at that point. Treat these
 as historical workload observations, not a current benchmark.
 
 This distinction matters: a pile should not be treated as a semantic
-configuration class unless its construction proves that property. The
-reference `woabj.cpp` also documents `--fshard k/K` as partitioning source
-states for expansion, with the union over shards covering every layout, and
-`--batch` as limiting how many distinct states are held for a join at once.
-Those are workload-management mechanisms; they do not, by themselves, prove
-that the underlying states are redundant or independent.
+configuration class unless its construction proves that property.
+
+A more specific read-only inspection of `tools/longrun/woabj/woabj.cpp` and
+`tools/longrun/woabj/collect.py` found a W17 experiment with 512 parts:
+`--fshard k/512 --fshardlayer 6`. The expansion loop assigns source states
+from that forward layer by their index modulo 512. The source comment says
+the union of shards covers every layout and that states reachable from several
+parts are joined in each part. Thus these 512 parts are not 512 disjoint flow
+families; they are a workload partition over forward-layer source states, with
+possible overlap in downstream reachable states and join work. The same
+implementation's `--batch` option breaks the last forward layer into bounded
+batches for indexed joining; it is also a memory/work scheduling control.
+
+The W17 collector records expected forward-layer counts of
+6, 62, 531, 4,830, 51,440, and 594,415. That last count differs from the
+historical 602,418 six-column count above. I therefore have not assumed they
+refer to the same exact run. Matching the original command and logs is a
+necessary next step before attributing the 602,418 count to this W17 sharding
+scheme.
 
 ## Candidate pruning layers
 
