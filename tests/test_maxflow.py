@@ -38,7 +38,8 @@ class TopologyMaxFlowTests(unittest.TestCase):
             (2, 1): "B3",
             (1, 0): "B0",
         }
-        topology = IncrementalTopology(3, 2, {p: {c} for p, c in layout.items()})
+        domains = {(x, y): {layout.get((x, y))} for y in range(2) for x in range(3)}
+        topology = IncrementalTopology(3, 2, domains)
         design = Design(layout)
         source = {(0, 1): [Fraction(1)]}
         east_sink = ((2, 1), 3)
