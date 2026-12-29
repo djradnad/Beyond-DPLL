@@ -55,11 +55,13 @@ This is a hypothesis to test, not an established result.
 - `docs/INITIAL_HYPOTHESES.md` — falsifiable architectural hypotheses.
 - `experiments/README.md` — benchmark and experiment protocol.
 - `src/beyonddpll/interfaces.py` — finite boundary-relation algebra and region-state catalog.
-- `tests/test_interfaces.py` — algebra, projection, composition, and dominance tests.
+- `src/beyonddpll/affine.py` — exact rational affine relations for composing and projecting flow equations.
+- `tests/test_interfaces.py` — finite relation algebra tests.
+- `tests/test_affine.py` — exact affine composition and elimination tests.
 
 ## Current status
 
-**Stage 1 — interface-algebra prototype.** The repository now contains a first executable component: explicit finite relations over named region boundaries, with canonical signatures, existential projection, natural-join composition, and opt-in superset dominance. This is a small mathematical building block, not yet a Builderment solver. The next milestone is exhaustive tiny-region tests showing that candidate interfaces preserve completion behavior.
+**Stage 1 — interface-algebra prototype.** The repository now contains explicit finite boundary relations and exact rational affine relations. The latter compose belt/splitter-style flow equations and eliminate internal variables without floating-point arithmetic. These are mathematical building blocks, not yet a Builderment solver; inequalities, routing, and geometry remain unimplemented.
 
 ## Naming
 
